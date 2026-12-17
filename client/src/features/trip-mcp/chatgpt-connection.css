@@ -1,0 +1,18 @@
+.trip-mcp-paper {
+  background: #faf6ec;
+  color: #536c85;
+  width: min(32rem, calc(100% - 2rem));
+  padding: clamp(1.2rem, 4vw, 2.25rem);
+  box-shadow: 0 12px 35px rgb(60 83 110 / 18%);
+}
+.trip-mcp-consent { margin: 4rem auto; border-radius: .6rem; }
+.trip-mcp-paper p { margin: .7rem 0; }
+.trip-mcp-avatar {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: .4rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+}

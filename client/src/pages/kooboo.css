@@ -1,0 +1,852 @@
+/* =================================================================
+   Wander. — 旅行手帐 / 杂志拼贴 首页样式
+   ================================================================= */
+
+.kooboo-home{
+  --ink:#2b3a63;
+  --ink-2:#3d4e80;
+  --ink-soft:#5c6f99;
+  --ink-mute:#8895b2;
+  --line:rgba(43,58,99,.15);
+  --accent:#7b8ed2;
+  --serif:"Playfair Display","Songti SC","Noto Serif SC",Georgia,serif;
+  --script:"Dancing Script","Segoe Script","Brush Script MT",cursive;
+  --zh-serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --shadow-soft:0 18px 40px -26px rgba(43,58,99,.45);
+}
+
+.kooboo-home *,.kooboo-home *::before,.kooboo-home *::after{box-sizing:border-box}
+.kooboo-home{-webkit-text-size-adjust:100%}
+.kooboo-home{margin:0}
+.kooboo-home a{color:inherit}
+.kooboo-home img{max-width:100%}
+.kooboo-home button{font-family:inherit}
+
+/* ---------------- 页面大背景：p1 同色调的蓝紫渐变 ---------------- */
+.kooboo-home{
+  font-family:var(--sans);
+  color:var(--ink);
+  min-height:100vh;
+  background:
+    radial-gradient(1180px 660px at 10% -8%, #f1f7ff 0%, rgba(241,247,255,0) 62%),
+    radial-gradient(940px 580px at 88% 0%, #efe9ff 0%, rgba(239,233,255,0) 58%),
+    radial-gradient(860px 640px at 82% 96%, #e9e5fb 0%, rgba(233,229,251,0) 62%),
+    radial-gradient(700px 520px at 4% 88%, #e4eefb 0%, rgba(228,238,251,0) 64%),
+    linear-gradient(158deg,#eaf2fd 0%,#dfe8fa 33%,#e3e2f8 63%,#d9e4f8 100%);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.kooboo-home::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.2'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+
+/* ---------------- 手帐纸张 ---------------- */
+.wb-canvas{position:relative;z-index:1;display:flex;justify-content:center;padding:40px 20px 60px}
+.kooboo-home .wb-sheet{
+  position:relative;width:100%;max-width:1230px;
+  padding:26px 46px 34px;border-radius:30px;
+  background:
+    linear-gradient(168deg,rgba(255,255,255,.9) 0%,rgba(252,253,255,.76) 46%,rgba(244,248,255,.7) 100%);
+  box-shadow:
+    0 46px 96px -52px rgba(43,58,99,.55),
+    0 2px 0 rgba(255,255,255,.9) inset,
+    0 0 0 1px rgba(255,255,255,.72) inset;
+  overflow:hidden;
+}
+.kooboo-home .wb-main{position:relative;z-index:3}
+
+/* ---------------- 装饰层（不影响阅读） ---------------- */
+.wb-deco{position:absolute;inset:0;z-index:1;pointer-events:none;color:rgba(66,88,140,.32)}
+.kooboo-home .deco-corner{
+  position:absolute;left:-2px;top:-2px;width:74px;height:74px;
+  background:linear-gradient(135deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,.3) 55%,rgba(255,255,255,0) 70%);
+  transform:rotate(0deg);
+}
+.kooboo-home .deco-tape{
+  position:absolute;left:18px;top:16px;width:86px;height:24px;
+  background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(233,241,253,.72));
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 6px 14px -10px rgba(43,58,99,.7);
+  transform:rotate(-38deg);opacity:.9;
+}
+.kooboo-home .deco-edge{
+  position:absolute;left:0;top:16%;width:16px;height:68%;
+  background:
+    repeating-linear-gradient(180deg,rgba(255,255,255,.55) 0 22px,rgba(226,236,250,.5) 22px 26px),
+    rgba(255,255,255,.35);
+  border-right:1px dashed rgba(43,58,99,.12);
+  opacity:.85;
+}
+.kooboo-home .deco-edge::after{
+  content:"";position:absolute;left:5px;top:8%;width:4px;height:84%;
+  background:repeating-linear-gradient(180deg,rgba(102,124,170,.28) 0 2px,transparent 2px 9px);
+}
+.kooboo-home .deco-postmark{position:absolute;right:-14px;bottom:6px;width:124px;opacity:.9;transform:rotate(-10deg)}
+.kooboo-home .deco-cancel{position:absolute;right:104px;bottom:52px;width:150px;opacity:.85}
+
+/* ---------------- 顶部导航 ---------------- */
+.site-head{
+  position:relative;z-index:6;
+  display:flex;align-items:center;gap:34px;
+  padding:2px 2px 0;
+}
+.kooboo-home .brand{
+  margin:0;text-decoration:none;line-height:1;
+  font-family:var(--serif);font-style:italic;font-weight:700;
+  font-size:clamp(26px,2.5vw,34px);letter-spacing:.01em;color:var(--ink);
+  transition:opacity .25s ease;
+}
+.kooboo-home .brand:hover{opacity:.82}
+.kooboo-home .brand__dot{color:var(--accent)}
+
+.kooboo-home .site-nav{display:flex;align-items:center;gap:clamp(22px,4vw,58px);margin-left:clamp(4px,3vw,52px)}
+.kooboo-home .site-nav a{
+  position:relative;display:inline-block;padding:5px 3px 19px;
+  font-family:var(--serif);font-size:19px;letter-spacing:.01em;
+  color:var(--ink);text-decoration:none;
+  transition:color .25s ease;
+}
+.kooboo-home .site-nav a::after{
+  content:"";position:absolute;left:50%;bottom:11px;width:0;height:1px;
+  background:currentColor;opacity:.7;transform:translateX(-50%);
+  transition:width .3s cubic-bezier(.22,.8,.28,1);
+}
+.kooboo-home .site-nav a:hover{color:var(--ink-2)}
+.kooboo-home .site-nav a:hover::after{width:28px}
+.kooboo-home .site-nav a.is-active::after{width:56px;opacity:.85}
+.kooboo-home .nav__star{
+  position:absolute;left:50%;bottom:1px;font-size:9px;line-height:1;
+  color:var(--ink);opacity:0;transform:translateX(-50%) translateY(2px) scale(.9);
+  transition:opacity .3s ease,transform .3s ease;
+}
+.kooboo-home .site-nav a.is-active .nav__star{opacity:.8;transform:translateX(-50%) translateY(0) scale(1)}
+
+.kooboo-home .head-actions{margin-left:auto;display:flex;align-items:center;gap:11px}
+.kooboo-home .head-search{
+  display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;
+  border-radius:999px;border:1px solid rgba(43,58,99,.12);
+  background:rgba(255,255,255,.66);color:var(--ink-mute);
+  transition:background .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+.kooboo-home .head-search:hover{background:rgba(255,255,255,.9);border-color:rgba(43,58,99,.2)}
+.kooboo-home .head-search:focus-within{background:#fff;border-color:rgba(123,142,210,.55);box-shadow:0 0 0 3px rgba(123,142,210,.14)}
+.kooboo-home .head-search input{
+  width:104px;border:0;outline:0;background:transparent;
+  font-family:var(--sans);font-size:13px;color:var(--ink);letter-spacing:.02em;
+}
+.kooboo-home .head-search input::placeholder{color:var(--ink-mute)}
+.kooboo-home .icon-btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:38px;height:38px;border-radius:50%;cursor:pointer;
+  border:1px solid rgba(43,58,99,.12);background:rgba(255,255,255,.66);color:var(--ink-soft);
+  transition:background .25s ease,color .25s ease,transform .25s ease;
+}
+.kooboo-home .icon-btn:hover{background:#fff;color:var(--ink);transform:translateY(-1px)}
+.kooboo-home .icon-btn__dot{
+  position:absolute;right:9px;top:9px;width:6px;height:6px;border-radius:50%;
+  background:#8fa1d8;box-shadow:0 0 0 2px rgba(255,255,255,.9);
+}
+.kooboo-home .avatar{
+  display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+  font-family:var(--serif);font-size:15px;color:#fff;text-decoration:none;
+  background:linear-gradient(150deg,#96abd9,#7e82c8);
+  border:2px solid rgba(255,255,255,.9);
+  box-shadow:0 10px 20px -12px rgba(43,58,99,.85);
+  transition:transform .25s ease;
+}
+.kooboo-home .avatar:hover{transform:translateY(-1px)}
+.kooboo-home .avatar svg{width:19px;height:19px;opacity:.95}
+.kooboo-home .stats-row__num--empty{font-size:19px;line-height:1.25;color:#b3bdd0;letter-spacing:.02em}
+
+/* ---------------- 首屏 ---------------- */
+.hero{
+  position:relative;z-index:2;
+  margin:4px -12px 0;padding:30px 0 0;
+  min-height:clamp(306px,30vw,392px);
+  isolation:isolate;
+}
+.kooboo-home .hero__scene{
+  position:absolute;z-index:0;pointer-events:none;
+  top:clamp(56px,5.6vw,88px);left:5.5%;right:5.5%;height:clamp(300px,34vw,490px);
+  overflow:hidden;border-radius:12px;
+  box-shadow:0 0 70px 46px rgba(250,252,255,.97);
+  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.85) 6%,#000 13%,#000 82%,rgba(0,0,0,.85) 90%,rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.85) 6%,#000 13%,#000 82%,rgba(0,0,0,.85) 90%,rgba(0,0,0,0) 100%);
+}
+.kooboo-home .hero__scene::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    linear-gradient(to bottom,rgba(250,252,255,.97) 0%,rgba(250,252,255,.66) 5%,rgba(250,252,255,.18) 12%,rgba(250,252,255,0) 21%,rgba(249,252,255,0) 74%,rgba(247,250,255,.34) 89%,rgba(247,250,255,.8) 100%),
+    linear-gradient(92deg,rgba(250,252,255,.95) 0%,rgba(250,252,255,.66) 8%,rgba(250,252,255,.22) 17%,rgba(250,252,255,.02) 25%,rgba(250,252,255,0) 34%),
+    radial-gradient(58% 52% at 98% -6%,rgba(238,233,255,.4) 0%,rgba(238,233,255,0) 62%);
+}
+.kooboo-home .hero__img{
+  position:relative;z-index:1;
+  display:block;width:100%;height:100%;object-fit:cover;object-position:62% 52%;
+  filter:saturate(.85) contrast(.94) brightness(1.04);
+}
+.kooboo-home .hero__content{position:relative;z-index:3;max-width:520px;padding:16px 0 0 8px}
+.kooboo-home .hero__title{
+  margin:0;font-family:var(--script);font-weight:600;
+  font-size:clamp(42px,5.1vw,74px);line-height:1.04;
+  color:#41537f;letter-spacing:.004em;
+  text-shadow:0 1px 0 rgba(255,255,255,.7);
+}
+.kooboo-home .hero__sub{
+  margin:14px 0 0;font-size:16px;letter-spacing:.09em;color:#5b6e97;
+}
+.kooboo-home .hero__stats{position:absolute;right:2px;top:4px;z-index:5}
+
+/* 旅行票据统计卡 */
+.stats-ticket{
+  position:relative;width:198px;padding:15px 18px 17px;border-radius:6px;
+  transform:rotate(2.4deg);
+  background:linear-gradient(172deg,#fffdf7 0%,#f8f2e6 100%);
+  box-shadow:0 18px 32px -22px rgba(43,58,99,.6),0 0 0 1px rgba(255,255,255,.75) inset;
+  transition:transform .4s cubic-bezier(.22,.8,.28,1),box-shadow .4s ease;
+}
+.kooboo-home .stats-ticket:hover{transform:rotate(1deg) translateY(-3px);box-shadow:0 24px 40px -22px rgba(43,58,99,.65)}
+.kooboo-home .stats-ticket::after{
+  content:"";position:absolute;right:7px;top:9px;bottom:9px;
+  border-right:2px dotted rgba(43,58,99,.2);
+}
+.kooboo-home .stats-ticket__head{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  margin-bottom:9px;padding-right:6px;
+  font-family:var(--serif);font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:#9a917b;
+}
+.kooboo-home .stats-row{display:flex;align-items:baseline;gap:6px;padding:4.5px 0;padding-right:8px}
+.kooboo-home .stats-row__num{font-family:var(--serif);font-weight:700;font-size:23px;line-height:1;color:var(--ink);min-width:28px}
+.kooboo-home .stats-row__unit{font-family:var(--zh-serif);font-size:12.5px;letter-spacing:.03em;color:#5d6a88}
+.kooboo-home .stats-ticket__plane{position:absolute;right:14px;bottom:13px;width:22px;height:22px;color:#93a1c2;opacity:.85}
+
+/* ---------------- 下部拼贴板 ---------------- */
+.board{
+  position:relative;z-index:4;
+  display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.86fr);
+  gap:clamp(18px,2.6vw,34px);align-items:end;
+  margin-top:clamp(0px,.6vw,10px);
+}
+.kooboo-home .board > *{min-width:0}
+
+/* 最近的旅行 —— 拍立得 */
+.recent{position:relative;padding:0 0 2px}
+.kooboo-home .recent__stage{position:relative;padding:4px 0 0 6px}
+.kooboo-home .recent__map{
+  position:absolute;left:-8px;top:6px;width:150px;padding:9px;border-radius:4px;
+  background:linear-gradient(160deg,#fdfcf7,#f4f1e8);
+  box-shadow:0 14px 26px -20px rgba(43,58,99,.7);
+  transform:rotate(-9deg);
+}
+.kooboo-home .recent__map svg{display:block;width:100%;height:auto;color:#93a5cc}
+.kooboo-home .recent__polaroid{
+  position:relative;z-index:2;display:block;width:min(232px,92%);
+  margin:26px 0 0 30px;padding:11px 11px 0;border-radius:3px;
+  background:#fff;text-decoration:none;
+  transform:rotate(-4.2deg);
+  box-shadow:0 20px 36px -24px rgba(43,58,99,.7);
+  transition:transform .45s cubic-bezier(.22,.8,.28,1),box-shadow .45s ease;
+}
+.kooboo-home .recent__polaroid:hover{transform:rotate(-1.8deg) translateY(-4px);box-shadow:0 28px 46px -26px rgba(43,58,99,.75)}
+.kooboo-home .recent__polaroid::before{
+  content:"";position:absolute;left:50%;top:-11px;width:64px;height:20px;
+  transform:translateX(-50%) rotate(-3deg);
+  background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(230,240,252,.8));
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 5px 12px -9px rgba(43,58,99,.8);
+}
+.kooboo-home .recent__photo{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:2px;background:linear-gradient(160deg,#e9f0fb,#d8e3f6)}
+.kooboo-home .recent__photo img{display:block;width:100%;height:100%;object-fit:cover}
+.kooboo-home .recent__photo--empty{
+  display:grid;place-items:center;text-align:center;
+  background:linear-gradient(160deg,#f0f5fd,#e4ecf9);
+  box-shadow:inset 0 0 0 1px rgba(43,58,99,.08);
+}
+.kooboo-home .recent__photo-hint{
+  display:inline-flex;flex-direction:column;align-items:center;gap:6px;
+  font-size:11px;letter-spacing:.14em;color:#93a2c0;
+}
+.kooboo-home .recent__photo-hint svg{width:22px;height:22px;color:#a8b6d3}
+.kooboo-home .recent__cap{padding:11px 8px 15px}
+.kooboo-home .recent__label{margin:0;font-family:var(--zh-serif);font-size:12px;letter-spacing:.16em;color:#7f8aa6}
+.kooboo-home .recent__title{margin:5px 0 2px;font-family:var(--zh-serif);font-size:21px;line-height:1.2;letter-spacing:.02em;color:var(--ink)}
+.kooboo-home .recent__title--empty{font-size:16px;color:#6f7d9c;letter-spacing:.04em}
+.kooboo-home .recent__sub{margin:0;font-family:var(--serif);font-size:13px;letter-spacing:.05em;color:#8695b3}
+
+/* 下一站期待 —— 大卡片 */
+.next{position:relative;display:flex}
+.kooboo-home .next > *{width:100%}
+.kooboo-home .next-card{
+  position:relative;display:flex;align-items:flex-end;overflow:hidden;
+  min-height:clamp(248px,26vw,318px);border-radius:24px;isolation:isolate;
+  text-decoration:none;color:#f2f6ff;
+  border:1px solid rgba(255,255,255,.5);
+  box-shadow:0 30px 60px -40px rgba(28,40,70,.8),0 0 0 1px rgba(43,58,99,.04);
+  transition:transform .5s cubic-bezier(.22,.8,.28,1),box-shadow .5s ease;
+}
+.kooboo-home .next-card:hover{transform:translateY(-7px) rotate(-.35deg);box-shadow:0 46px 76px -40px rgba(28,40,70,.85)}
+.kooboo-home .next-card:focus-visible{outline:2px solid rgba(123,142,210,.75);outline-offset:3px}
+
+
+
+
+
+.next-card__.kooboo-home{position:relative;z-index:3;max-width:64%;padding:26px 30px 28px}
+.kooboo-home .next-card__eyebrow{
+  margin:0;display:flex;align-items:center;gap:7px;
+  font-family:var(--zh-serif);font-size:14px;letter-spacing:.1em;color:rgba(238,244,255,.86);
+}
+.kooboo-home .next-card__eyebrow .star{font-size:11px;color:#dfe7ff;opacity:.9}
+.kooboo-home .next-card__title{
+  margin:8px 0 7px;font-family:var(--zh-serif);font-weight:600;
+  font-size:clamp(26px,3vw,36px);line-height:1.16;letter-spacing:.03em;color:#f6f9ff;
+}
+.kooboo-home .next-card__meta{margin:0;font-family:var(--serif);font-size:14px;letter-spacing:.06em;color:rgba(230,239,255,.82)}
+.kooboo-home .next-card__desc{margin:15px 0 0;font-size:13.5px;letter-spacing:.04em;color:rgba(224,235,255,.9)}
+.kooboo-home .next-card__arrow{
+  position:absolute;z-index:4;right:26px;bottom:26px;
+  display:grid;place-items:center;width:54px;height:54px;border-radius:50%;
+  background:rgba(255,255,255,.95);color:#2b3a63;
+  box-shadow:0 14px 26px -14px rgba(10,18,40,.95);
+  transition:transform .5s cubic-bezier(.22,.8,.28,1),background .3s ease;
+}
+.kooboo-home .next-card:hover .next-card__arrow{transform:translateX(5px) scale(1.06);background:#fff}
+.kooboo-home .next-card__arrow svg{width:20px;height:20px}
+
+/* 空状态：下一站期待 */
+.next-empty{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:clamp(248px,26vw,318px);padding:34px 26px;text-align:center;
+  border:1.6px dashed rgba(97,118,168,.5);border-radius:24px;
+  background:linear-gradient(168deg,rgba(255,255,255,.95),rgba(247,250,255,.9));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 26px 52px -36px rgba(43,58,99,.42);
+}
+.kooboo-home .next-empty__icon{width:190px;height:auto;color:#94a5c8;margin-bottom:2px}
+.kooboo-home .next-empty__title{margin:10px 0 0;font-family:var(--zh-serif);font-size:16px;letter-spacing:.07em;color:#42527e}
+.kooboo-home .next-empty__sub{margin:9px 0 0;font-size:13.5px;letter-spacing:.04em;color:#6d7b9d}
+.kooboo-home .btn-add{
+  display:inline-flex;align-items:center;gap:7px;margin-top:21px;
+  padding:12px 26px;border:0;border-radius:999px;cursor:pointer;
+  font-family:var(--sans);font-size:14px;letter-spacing:.06em;color:#fff;
+  background:linear-gradient(140deg,#8a9ddb,#7b7ec6);
+  box-shadow:0 16px 28px -18px rgba(43,58,99,.95);
+  transition:transform .3s cubic-bezier(.22,.8,.28,1),box-shadow .3s ease,filter .3s ease;
+}
+.kooboo-home .btn-add:hover{transform:translateY(-2px);filter:brightness(1.05);box-shadow:0 22px 34px -18px rgba(43,58,99,1)}
+.kooboo-home .btn-add:active{transform:translateY(0)}
+.kooboo-home .btn-add__plus{font-size:15px;line-height:1;opacity:.95}
+.kooboo-home .btn-add--ghost{background:linear-gradient(140deg,#93a5dc,#8285c9)}
+
+/* ---------------- 首页拼贴装饰：登机牌 / 邮票 ---------------- */
+.home-deco{position:absolute;inset:0;pointer-events:none}
+.kooboo-home .deco-pass{
+  position:absolute;left:4px;top:324px;z-index:1;display:flex;width:222px;
+  transform:rotate(-8deg);border-radius:7px;overflow:hidden;
+  background:linear-gradient(150deg,#fffdf6,#f2f6fd);color:#5b6b96;
+  box-shadow:0 18px 30px -26px rgba(28,40,70,.9),0 0 0 1px rgba(43,58,99,.08);
+}
+.deco-pass__.kooboo-home{flex:1;padding:12px 12px 11px;border-right:1px dashed rgba(97,118,168,.42)}
+.kooboo-home .deco-pass__brand{margin:0;font-family:var(--serif);font-style:italic;font-size:11px;letter-spacing:.16em;color:#8b9ac0}
+.kooboo-home .deco-pass__route{margin:5px 0 0;font-size:11px;letter-spacing:.1em;color:#42527e;white-space:nowrap}
+.kooboo-home .deco-pass__arrow{color:#9aa9cc}
+.kooboo-home .deco-pass__meta{margin:6px 0 0;font-size:8.5px;letter-spacing:.14em;color:#a3b0c9}
+.kooboo-home .deco-pass__code{display:block;height:13px;margin-top:7px;width:76%;background:repeating-linear-gradient(90deg,#c3cee4 0 2px,transparent 2px 5px);opacity:.8}
+.kooboo-home .deco-pass__stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:56px;background:rgba(233,240,252,.8)}
+.kooboo-home .deco-pass__stub b{font-family:var(--serif);font-style:italic;font-weight:400;font-size:17px;color:#7d8db6}
+.kooboo-home .deco-pass__no{font-size:8.5px;letter-spacing:.14em;color:#9aa9cc}
+.kooboo-home .deco-stamp{
+  position:absolute;top:214px;right:24px;z-index:6;width:104px;height:auto;
+  transform:rotate(9deg);opacity:.95;
+  filter:drop-shadow(0 16px 24px rgba(28,40,70,.13));
+}
+
+/* ---------------- 我的旅行（Trips） ---------------- */
+[hidden]{display:none !important}
+.kooboo-home .trips-page{position:relative;z-index:3;padding:16px 0 6px}
+.kooboo-home .trips-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.kooboo-home .trips-head__eyebrow{margin:0;font-family:var(--serif);font-style:italic;font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:#8b9ac0}
+.kooboo-home .trips-head__title{margin:7px 0 0;font-family:var(--zh-serif);font-weight:600;font-size:clamp(26px,3.2vw,34px);letter-spacing:.06em;color:var(--ink)}
+.kooboo-home .trips-head .btn-add{margin-top:0}
+
+.kooboo-home .trip-filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.kooboo-home .chip{
+  display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 17px;border-radius:999px;
+  border:1px solid rgba(43,58,99,.12);background:rgba(255,255,255,.8);cursor:pointer;
+  font-family:var(--sans);font-size:13.5px;letter-spacing:.04em;color:#67769a;
+  transition:background .28s ease,color .28s ease,border-color .28s ease,transform .28s ease,box-shadow .28s ease;
+}
+.kooboo-home .chip:hover{transform:translateY(-1px);border-color:rgba(123,142,210,.42);color:var(--ink)}
+.kooboo-home .chip.is-active{background:linear-gradient(140deg,#8a9ddb,#7b7ec6);border-color:transparent;color:#fff;box-shadow:0 12px 24px -18px rgba(43,58,99,.95)}
+.kooboo-home .chip__count{font-size:11.5px;opacity:.82}
+
+.kooboo-home .trip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:22px}
+.kooboo-home .trip-card{
+  position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:20px;
+  background:linear-gradient(180deg,#fffdfa,#f6f9fe);
+  box-shadow:0 24px 48px -36px rgba(28,40,70,.85),0 0 0 1px rgba(43,58,99,.06);
+  transition:transform .45s cubic-bezier(.22,.8,.28,1),box-shadow .45s ease;
+}
+.kooboo-home .trip-card:hover{transform:translateY(-6px);box-shadow:0 36px 62px -36px rgba(28,40,70,.9),0 0 0 1px rgba(123,142,210,.3)}
+.kooboo-home .trip-card__link{position:absolute;inset:0;z-index:3;border-radius:inherit}
+.kooboo-home .trip-card__link:focus-visible{outline:2px solid rgba(123,142,210,.8);outline-offset:3px}
+.kooboo-home .trip-card__cover{position:relative;display:block;aspect-ratio:16/11;overflow:hidden;background:linear-gradient(160deg,#e2edfa,#c9d9f1)}
+.kooboo-home .trip-card__cover img{display:block;width:100%;height:100%;object-fit:cover}
+.kooboo-home .trip-cover{display:block;width:100%;height:100%}
+.kooboo-home .trip-cover svg{display:block;width:100%;height:100%}
+.kooboo-home .trip-card__shade{position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(26,36,62,.74) 0%,rgba(26,36,62,.2) 46%,rgba(26,36,62,0) 74%)}
+.kooboo-home .trip-card__head{position:absolute;z-index:2;left:16px;right:16px;bottom:13px;color:#f4f8ff}
+.kooboo-home .trip-card__title{margin:0;font-family:var(--zh-serif);font-weight:600;font-size:20px;line-height:1.2;letter-spacing:.03em;text-shadow:0 2px 14px rgba(10,18,40,.5)}
+.kooboo-home .trip-card__sub{margin:5px 0 0;font-size:11.5px;letter-spacing:.09em;color:rgba(228,238,255,.92)}
+.kooboo-home .trip-badge{
+  position:absolute;z-index:2;top:12px;left:12px;display:inline-flex;align-items:center;gap:5px;
+  padding:5px 11px;border-radius:999px;font-size:11px;letter-spacing:.1em;color:#4a5b86;
+  background:rgba(255,255,255,.88);box-shadow:0 6px 16px -12px rgba(10,18,40,.8);
+}
+.kooboo-home .trip-badge--planning{color:#46608f;background:rgba(233,241,255,.94)}
+.kooboo-home .trip-badge--done{color:#3d6a60;background:rgba(227,244,238,.94)}
+.kooboo-home .trip-fav{
+  position:absolute;z-index:4;top:12px;right:12px;display:grid;place-items:center;
+  width:34px;height:34px;border:0;border-radius:50%;cursor:pointer;
+  background:rgba(255,255,255,.84);color:#93a3c6;
+  box-shadow:0 8px 18px -12px rgba(10,18,40,.85);
+  transition:transform .3s ease,color .3s ease,background .3s ease;
+}
+.kooboo-home .trip-fav:hover{transform:scale(1.09);background:#fff}
+.kooboo-home .trip-fav.is-on{color:#e0718f;background:#fff}
+.kooboo-home .trip-fav svg{width:16px;height:16px}
+.kooboo-home .trip-card__foot{padding:14px 16px 16px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(246,249,255,.92))}
+.kooboo-home .trip-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kooboo-home .trip-stat{display:flex;flex-direction:column;gap:5px;min-width:0}
+.kooboo-home .trip-stat span{font-size:10.5px;letter-spacing:.1em;color:#96a1b9}
+.kooboo-home .trip-stat b{font-family:var(--sans);font-weight:600;font-size:13.5px;color:#2b3a63;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kooboo-home .trip-progress{margin-top:13px}
+.kooboo-home .trip-progress__row{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;letter-spacing:.1em;color:#96a1b9}
+.kooboo-home .trip-progress__bar{position:relative;height:6px;margin-top:7px;border-radius:999px;background:rgba(123,142,210,.16);overflow:hidden}
+.kooboo-home .trip-progress__bar i{position:absolute;top:0;bottom:0;left:0;border-radius:999px;background:linear-gradient(90deg,#a8b6e4,#7b8ed2)}
+
+.kooboo-home .trip-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:54px 24px;text-align:center;border:1.6px dashed rgba(123,142,210,.42);border-radius:24px;
+  background:linear-gradient(168deg,rgba(255,255,255,.94),rgba(247,250,255,.88));
+}
+.kooboo-home .trip-empty__icon{width:150px;height:auto;color:#9fb0d2;margin-bottom:6px}
+.kooboo-home .trip-empty__title{margin:6px 0 0;font-family:var(--zh-serif);font-size:16px;letter-spacing:.07em;color:#42527e}
+.kooboo-home .trip-empty__sub{margin:8px 0 0;font-size:13px;letter-spacing:.04em;color:#6d7b9d}
+.kooboo-home .trip-note{margin:26px 0 0;text-align:center;font-size:12.5px;letter-spacing:.06em;color:#9aa6c0}
+.kooboo-home .trip-note--error{color:#c0737f}
+
+/* ---------------- 旅行详情 ---------------- */
+.trip-detail{position:relative;z-index:3;padding:14px 0 6px}
+.kooboo-home .trip-detail__hero{position:relative;overflow:hidden;border-radius:24px;min-height:clamp(206px,23vw,286px);display:flex;align-items:flex-end;isolation:isolate;background:linear-gradient(150deg,#dbe8f9,#c2d4ee)}
+.kooboo-home .trip-detail__cover{position:absolute;inset:0;z-index:0}
+.kooboo-home .trip-detail__cover img{display:block;width:100%;height:100%;object-fit:cover}
+.kooboo-home .trip-detail__shade{position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(22,32,58,.76) 0%,rgba(22,32,58,.3) 48%,rgba(22,32,58,.06) 78%)}
+.kooboo-home .trip-detail__top{position:absolute;z-index:3;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kooboo-home .trip-round{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;min-width:38px;padding:0 13px;border:0;border-radius:999px;cursor:pointer;
+  background:rgba(255,255,255,.88);color:#3c4c76;font-family:var(--sans);font-size:13px;letter-spacing:.05em;text-decoration:none;
+  box-shadow:0 10px 22px -16px rgba(10,18,40,.9);transition:transform .3s ease,background .3s ease,color .3s ease;
+}
+.kooboo-home .trip-round:hover{transform:translateY(-1px);background:#fff}
+.kooboo-home .trip-round svg{width:16px;height:16px}
+.kooboo-home .trip-round.is-on{color:#e0718f}
+.kooboo-home .trip-detail__acts{display:flex;align-items:center;gap:8px}
+.kooboo-home .trip-fav-label{font-size:12px;letter-spacing:.04em}
+.kooboo-home .trip-detail__inner{position:relative;z-index:2;padding:22px 26px 24px;color:#f5f9ff}
+.kooboo-home .trip-detail__title{margin:0;font-family:var(--zh-serif);font-weight:600;font-size:clamp(24px,3vw,32px);letter-spacing:.04em;text-shadow:0 3px 18px rgba(10,18,40,.5)}
+.kooboo-home .trip-detail__meta{margin:8px 0 0;display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.06em;color:rgba(230,239,255,.92)}
+.kooboo-home .trip-detail__note{margin:9px 0 0;font-size:13px;letter-spacing:.04em;color:rgba(220,232,255,.86)}
+.kooboo-home .trip-tabs{display:flex;gap:6px;margin-top:16px;padding:5px;border-radius:999px;background:rgba(255,255,255,.76);box-shadow:0 0 0 1px rgba(43,58,99,.06);overflow-x:auto}
+.kooboo-home .trip-tab{
+  flex:1 0 auto;height:38px;padding:0 18px;border:0;border-radius:999px;background:transparent;cursor:pointer;
+  font-family:var(--sans);font-size:13.5px;letter-spacing:.05em;color:#6b7a9e;white-space:nowrap;
+  transition:background .28s ease,color .28s ease,box-shadow .28s ease;
+}
+.kooboo-home .trip-tab:hover{color:var(--ink)}
+.kooboo-home .trip-tab.is-active{background:linear-gradient(140deg,#8a9ddb,#7b7ec6);color:#fff;box-shadow:0 12px 24px -18px rgba(43,58,99,.95)}
+.kooboo-home .trip-pane{display:none;margin-top:18px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+.kooboo-home .trip-pane.is-active{display:grid}
+.kooboo-home .trip-pane--single{grid-template-columns:minmax(0,1fr)}
+.kooboo-home .trip-main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.kooboo-home .panel{
+  position:relative;border-radius:20px;padding:20px 22px;
+  background:linear-gradient(170deg,rgba(255,255,255,.95),rgba(248,251,255,.9));
+  box-shadow:0 20px 40px -34px rgba(28,40,70,.8),0 0 0 1px rgba(43,58,99,.06);
+}
+.kooboo-home .panel--wide{grid-column:1/-1}
+.kooboo-home .panel__title{margin:0 0 14px;font-family:var(--zh-serif);font-weight:600;font-size:16px;letter-spacing:.08em;color:var(--ink)}
+.kooboo-home .info-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px dashed rgba(123,142,210,.24)}
+.kooboo-home .info-row:last-of-type{border-bottom:0;padding-bottom:0}
+.kooboo-home .info-row__label{display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.04em;color:#78879f}
+.kooboo-home .info-row__label svg{width:15px;height:15px;color:#9aa9cc}
+.kooboo-home .info-row__value{font-size:13.5px;letter-spacing:.03em;color:var(--ink);font-weight:500}
+.kooboo-home .info-progress{margin-top:14px}
+.kooboo-home .wish-add{display:flex;gap:8px;margin-bottom:8px}
+.kooboo-home .wish-add input{
+  flex:1;height:40px;padding:0 13px;border-radius:12px;border:1px solid rgba(43,58,99,.14);
+  background:rgba(255,255,255,.92);font-family:var(--sans);font-size:13.5px;color:var(--ink);outline:0;
+  transition:border-color .25s ease,box-shadow .25s ease;
+}
+.kooboo-home .wish-add input:focus{border-color:rgba(123,142,210,.7);box-shadow:0 0 0 3px rgba(123,142,210,.13)}
+.kooboo-home .wish-add button{
+  height:40px;padding:0 16px;border:0;border-radius:12px;cursor:pointer;
+  background:linear-gradient(140deg,#8a9ddb,#7b7ec6);color:#fff;font-family:var(--sans);font-size:13.5px;
+  box-shadow:0 12px 22px -16px rgba(43,58,99,.95);transition:filter .25s ease,transform .25s ease;
+}
+.kooboo-home .wish-add button:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.kooboo-home .wish-list{display:flex;flex-direction:column;gap:1px;margin-top:4px}
+.kooboo-home .wish{display:flex;align-items:center;gap:10px;padding:9px 6px;border-radius:10px;transition:background .2s ease}
+.kooboo-home .wish:hover{background:rgba(123,142,210,.08)}
+.kooboo-home .wish__check{
+  appearance:none;-webkit-appearance:none;flex:0 0 auto;width:18px;height:18px;margin:0;cursor:pointer;
+  border:1.5px solid rgba(123,142,210,.55);border-radius:5px;background:#fff;
+  transition:background .2s ease,border-color .2s ease;
+}
+.kooboo-home .wish__check:checked{
+  border-color:transparent;
+  background-color:#7b8ed2;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.4 8.5 3 3 6.2-6.6'/%3E%3C/svg%3E");
+  background-size:12px 12px;background-position:center;background-repeat:no-repeat;
+}
+.kooboo-home .wish__text{flex:1;font-size:13.5px;letter-spacing:.03em;color:#42527e}
+.kooboo-home .wish.is-done .wish__text{color:#9ca8c1;text-decoration:line-through}
+.kooboo-home .wish__del{
+  flex:0 0 auto;display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:50%;
+  background:transparent;color:#b6c1d6;cursor:pointer;opacity:0;transition:opacity .2s ease,color .2s ease,background .2s ease;
+}
+.kooboo-home .wish:hover .wish__del{opacity:1}
+.kooboo-home .wish__del:hover{background:rgba(224,113,143,.12);color:#d97b95}
+.kooboo-home .wish__del svg{width:13px;height:13px}
+.kooboo-home .wish-empty{margin:10px 0 2px;font-size:12.5px;letter-spacing:.04em;color:#9aa6c0}
+.kooboo-home .res-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px dashed rgba(123,142,210,.22);font-size:13px;letter-spacing:.03em;color:#6b7a9e}
+.kooboo-home .res-item:last-child{border-bottom:0;padding-bottom:0}
+.kooboo-home .res-item svg{width:15px;height:15px;color:#9aa9cc}
+.kooboo-home .res-item__tag{margin-left:auto;padding:3px 9px;border-radius:999px;background:rgba(123,142,210,.13);font-size:10.5px;letter-spacing:.08em;color:#8b9ac0}
+.kooboo-home .panel__hint{margin:-4px 0 14px;font-size:11.5px;letter-spacing:.05em;color:#a3aec4}
+.kooboo-home .cmt{display:flex;gap:12px;padding:14px 0;border-bottom:1px dashed rgba(123,142,210,.22)}
+.kooboo-home .cmt:last-child{border-bottom:0;padding-bottom:0}
+.kooboo-home .cmt__avatar{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(140deg,#dfe9f9,#c8d8ef);color:#7d8db6;font-size:13px;font-family:var(--zh-serif)}
+.cmt__.kooboo-home{min-width:0}
+.kooboo-home .cmt__head{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#42527e}
+.kooboo-home .cmt__tag{padding:2px 7px;border-radius:999px;background:rgba(123,142,210,.14);font-size:10px;letter-spacing:.08em;color:#8b9ac0}
+.kooboo-home .cmt__text{margin:6px 0 0;font-size:13px;line-height:1.85;letter-spacing:.03em;color:#6d7b9d}
+.kooboo-home .cmt__like{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#9aa9cc}
+.kooboo-home .trip-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:220px;padding:32px 24px;text-align:center;border:1.5px dashed rgba(123,142,210,.38);border-radius:20px;background:rgba(255,255,255,.86)}
+.kooboo-home .trip-placeholder__title{margin:0;font-family:var(--zh-serif);font-size:15px;letter-spacing:.06em;color:#4e5f8c}
+.kooboo-home .trip-placeholder__text{margin:0;font-size:12.5px;letter-spacing:.04em;color:#8b98b4}
+
+/* ---------------- 旅行表单 ---------------- */
+.wander-modal__card--wide{width:min(568px,100%);max-height:min(88vh,900px);overflow-y:auto}
+.kooboo-home .field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kooboo-home .field__req{color:#d97b95}
+.kooboo-home .field__hint{margin:0;font-size:11px;line-height:1.7;letter-spacing:.03em;color:#a3aec4}
+.kooboo-home .field__error{margin:2px 0 0;font-size:12px;letter-spacing:.03em;color:#c0737f}
+.kooboo-home textarea.field__input{height:auto;padding:11px 14px;line-height:1.7;resize:vertical;min-height:64px}
+.kooboo-home select.field__input{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8b98b4 50%),linear-gradient(135deg,#8b98b4 50%,transparent 50%);background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.kooboo-home .field__range-wrap{display:flex;align-items:center;gap:12px}
+.kooboo-home .field__range{flex:1;-webkit-appearance:none;appearance:none;height:5px;border-radius:999px;background:linear-gradient(90deg,#a8b6e4,#7b8ed2);outline:0}
+.kooboo-home .field__range::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#fff;border:2px solid #7b8ed2;box-shadow:0 4px 10px -4px rgba(43,58,99,.8);cursor:pointer}
+.kooboo-home .field__range-value{min-width:44px;text-align:right;font-size:13px;color:var(--ink)}
+.kooboo-home .field__range-head{display:flex;align-items:center;justify-content:space-between}
+.kooboo-home .cover-picker{display:flex;gap:14px;align-items:flex-start}
+.kooboo-home .cover-picker__preview{flex:0 0 auto;width:134px;aspect-ratio:16/11;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#e2edfa,#c9d9f1);box-shadow:inset 0 0 0 1px rgba(43,58,99,.08)}
+.kooboo-home .cover-picker__preview img{display:block;width:100%;height:100%;object-fit:cover}
+.kooboo-home .cover-picker__side{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.kooboo-home .cover-picker__row{display:flex;gap:8px;flex-wrap:wrap}
+.kooboo-home .file-btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 16px;border-radius:999px;border:1px solid rgba(43,58,99,.16);background:rgba(255,255,255,.9);color:#5c6f99;font-size:13px;letter-spacing:.05em;cursor:pointer;transition:background .25s ease,color .25s ease}
+.kooboo-home .file-btn:hover{background:#fff;color:var(--ink)}
+.kooboo-home .file-btn input{display:none}
+
+@media (max-width:1180px){
+.kooboo-home .trip-grid{grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:18px}
+}
+@media (max-width:1020px){
+.kooboo-home .home-deco{display:none}
+.kooboo-home .trip-pane.is-active{grid-template-columns:minmax(0,1fr)}
+.kooboo-home .trip-detail__hero{min-height:200px}
+}
+@media (max-width:700px){
+.kooboo-home .trip-grid{grid-template-columns:minmax(0,1fr)}
+.kooboo-home .field-row{grid-template-columns:1fr}
+.kooboo-home .cover-picker{flex-direction:column}
+.kooboo-home .cover-picker__preview{width:100%}
+.kooboo-home .trip-tabs{border-radius:18px}
+.kooboo-home .trip-tab{padding:0 13px;font-size:13px}
+.kooboo-home .panel{padding:17px 16px}
+.kooboo-home .trip-detail__inner{padding:18px 16px 20px}
+.kooboo-home .trips-head{align-items:flex-start}
+}
+
+
+/* ---------------- 页脚 ---------------- */
+.site-foot{position:relative;z-index:3;margin-top:34px;text-align:center}
+.kooboo-home .site-foot__rule{
+  display:block;width:46%;max-width:340px;height:1px;margin:0 auto 14px;
+  background:repeating-linear-gradient(90deg,rgba(43,58,99,.24) 0 5px,transparent 5px 10px);
+}
+.kooboo-home .site-foot__text{
+  margin:0;font-size:11.5px;letter-spacing:.18em;color:rgba(92,111,153,.72);
+  font-family:var(--zh-serif);
+}
+.kooboo-home .site-foot__dot{opacity:.6;margin:0 2px}
+
+/* ---------------- 占位页面（Trips / Explore / Memories） ---------------- */
+.placeholder-page{
+  position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;min-height:clamp(320px,42vw,460px);
+  padding:40px 24px;border:1.6px dashed rgba(97,118,168,.42);border-radius:26px;
+  background:linear-gradient(168deg,rgba(255,255,255,.66),rgba(246,249,255,.45));
+}
+.kooboo-home .placeholder-page__eyebrow{
+  margin:0;font-family:var(--serif);font-style:italic;font-size:15px;
+  letter-spacing:.3em;text-transform:uppercase;color:#8b9ac0;
+}
+.kooboo-home .placeholder-page__title{margin:14px 0 0;font-family:var(--zh-serif);font-weight:600;font-size:clamp(22px,2.6vw,30px);letter-spacing:.05em;color:var(--ink)}
+.kooboo-home .placeholder-page__text{margin:12px 0 0;max-width:420px;font-size:14px;line-height:1.9;letter-spacing:.04em;color:#6d7b9d}
+.kooboo-home .placeholder-page .btn-add{margin-top:26px;text-decoration:none}
+
+/* ---------------- 添加旅行弹窗 ---------------- */
+.wander-modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px}
+.kooboo-home .wander-modal[hidden]{display:none}
+.kooboo-home .wander-modal__scrim{position:absolute;inset:0;background:rgba(34,46,78,.4);backdrop-filter:blur(4px)}
+.kooboo-home .wander-modal__card{
+  position:relative;width:min(430px,100%);border-radius:20px;padding:26px 26px 22px;
+  background:linear-gradient(170deg,#fffdf9,#f8faff);
+  box-shadow:0 44px 90px -40px rgba(28,40,70,.75),0 0 0 1px rgba(255,255,255,.8) inset;
+  animation:wander-modal-in .32s cubic-bezier(.22,.8,.28,1) both;
+}
+@keyframes wander-modal-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.kooboo-home .wander-modal__eyebrow{
+  margin:0;font-family:var(--serif);font-style:italic;font-size:13px;
+  letter-spacing:.22em;text-transform:uppercase;color:#96a3c1;
+}
+.kooboo-home .wander-modal__title{margin:6px 0 0;font-family:var(--zh-serif);font-weight:600;font-size:23px;letter-spacing:.05em;color:var(--ink)}
+.kooboo-home .wander-modal__form{display:flex;flex-direction:column;gap:15px;margin-top:20px}
+.kooboo-home .field{display:flex;flex-direction:column;gap:7px}
+.kooboo-home .field__label{font-size:12.5px;letter-spacing:.1em;color:#7d8aa8}
+.kooboo-home .field__input{
+  height:44px;padding:0 14px;border-radius:12px;
+  border:1px solid rgba(43,58,99,.16);background:rgba(255,255,255,.9);
+  font-family:var(--sans);font-size:14px;color:var(--ink);outline:0;
+  transition:border-color .25s ease,box-shadow .25s ease;
+}
+.kooboo-home .field__input:focus{border-color:rgba(123,142,210,.7);box-shadow:0 0 0 3px rgba(123,142,210,.14)}
+.kooboo-home .field__input::placeholder{color:#a8b3c9}
+.kooboo-home .wander-modal__note{margin:0;font-size:12px;letter-spacing:.04em;color:#9aa6c0}
+.kooboo-home .wander-modal__actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.kooboo-home .btn-ghost,.kooboo-home .btn-primary{
+  height:42px;padding:0 22px;border-radius:999px;cursor:pointer;border:1px solid transparent;
+  font-family:var(--sans);font-size:14px;letter-spacing:.06em;
+  transition:transform .25s ease,background .25s ease,box-shadow .25s ease,filter .25s ease;
+}
+.kooboo-home .btn-ghost{background:rgba(255,255,255,.8);border-color:rgba(43,58,99,.16);color:#5c6f99}
+.kooboo-home .btn-ghost:hover{background:#fff;color:var(--ink)}
+.kooboo-home .btn-primary{background:linear-gradient(140deg,#8a9ddb,#7b7ec6);color:#fff;box-shadow:0 14px 26px -18px rgba(43,58,99,.95)}
+.kooboo-home .btn-primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
+
+/* ---------------- 预览状态切换（本轮视觉校对用） ---------------- */
+.wander-switch{
+  position:fixed;right:18px;bottom:18px;z-index:80;
+  display:flex;align-items:center;gap:2px;padding:5px 6px 5px 13px;
+  border-radius:999px;border:1px solid rgba(43,58,99,.14);
+  background:rgba(255,255,255,.82);backdrop-filter:blur(8px);
+  box-shadow:0 16px 30px -22px rgba(43,58,99,.9);
+  font-family:var(--sans);font-size:12px;color:var(--ink-mute);
+}
+.kooboo-home .wander-switch__cap{letter-spacing:.14em;margin-right:7px}
+.kooboo-home .wander-switch button{
+  border:0;background:transparent;color:var(--ink-soft);
+  padding:6px 12px;border-radius:999px;cursor:pointer;font-size:12px;letter-spacing:.05em;
+  transition:background .25s ease,color .25s ease;
+}
+.kooboo-home .wander-switch button.is-on{background:linear-gradient(140deg,#8a9ddb,#7b7ec6);color:#fff}
+.kooboo-home .wander-switch button:not(.is-on):hover{background:rgba(123,142,210,.14);color:var(--ink)}
+
+/* ---------------- 轻提示 ---------------- */
+.wander-toast{
+  position:fixed;left:50%;bottom:30px;z-index:95;pointer-events:none;
+  padding:11px 20px;border-radius:999px;
+  background:rgba(38,52,86,.92);color:#f3f7ff;
+  font-family:var(--sans);font-size:13px;letter-spacing:.05em;
+  opacity:0;transform:translateX(-50%) translateY(10px);
+  transition:opacity .3s ease,transform .3s ease;
+}
+.kooboo-home .wander-toast.is-on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.kooboo-home body.wander-lock{overflow:hidden}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width:1180px){
+.kooboo-home .wb-sheet{padding:24px 34px 30px;border-radius:26px}
+.kooboo-home .hero__scene{top:clamp(48px,5.6vw,78px);left:4.6%;right:4.6%;height:clamp(280px,36vw,460px)}
+}
+@media (max-width:1020px){
+.kooboo-home .site-nav{gap:clamp(18px,3vw,34px);margin-left:14px}
+.kooboo-home .board{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+.kooboo-home .recent__polaroid{width:min(210px,94%);margin-left:22px}
+  .next-card__.kooboo-home{max-width:100%;padding:24px 26px 84px}
+}
+@media (max-width:900px){
+.kooboo-home .wb-canvas{padding:22px 14px 42px}
+.kooboo-home .wb-sheet{padding:20px 24px 26px;border-radius:22px}
+.kooboo-home .site-head{flex-wrap:wrap;gap:14px}
+.kooboo-home .site-nav{margin-left:auto;margin-right:auto;order:3;width:100%;justify-content:center;gap:clamp(20px,7vw,44px)}
+.kooboo-home .site-nav a{padding-bottom:16px;font-size:17.5px}
+.kooboo-home .head-actions{margin-left:auto}
+.kooboo-home .hero{margin:8px -4px 0;padding-top:16px;min-height:0;padding-bottom:22px}
+.kooboo-home .hero__scene{top:8px;left:-4%;right:-4%;height:clamp(190px,52vw,300px);opacity:1}
+.kooboo-home .hero__scene::after{
+    background:
+      linear-gradient(180deg,rgba(250,252,255,.9) 0%,rgba(250,252,255,.6) 24%,rgba(244,249,255,.7) 56%,rgba(240,246,254,.93) 100%),
+      linear-gradient(93deg,rgba(250,252,255,.9) 0%,rgba(250,252,255,.34) 20%,rgba(250,252,255,0) 42%);
+  }
+.kooboo-home .hero__content{max-width:100%;padding:10px 0 0}
+.kooboo-home .hero__stats{position:relative;right:auto;top:auto;margin-top:20px}
+.kooboo-home .stats-ticket{width:100%;transform:none;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:12px 16px}
+.kooboo-home .stats-ticket:hover{transform:translateY(-2px)}
+.kooboo-home .stats-ticket__head{display:none}
+.kooboo-home .stats-row{padding:0;flex:1 1 0;justify-content:flex-start}
+.kooboo-home .stats-ticket__plane{display:none}
+.kooboo-home .stats-ticket::after{right:auto;left:12px;top:auto;bottom:6px;width:calc(100% - 24px);height:0;border-right:0;border-bottom:2px dotted rgba(43,58,99,.16)}
+.kooboo-home .board{grid-template-columns:minmax(0,1fr);gap:22px;align-items:stretch;margin-top:6px}
+.kooboo-home .recent{display:flex;justify-content:center}
+.kooboo-home .recent__stage{display:flex;justify-content:center;padding:0}
+.kooboo-home .recent__map{display:none}
+.kooboo-home .recent__polaroid{width:min(240px,72%);margin:14px 0 0}
+.kooboo-home .next-card,.kooboo-home .next-empty{min-height:272px;border-radius:20px}
+  .next-card__.kooboo-home{max-width:100%;padding:24px 24px 86px}
+.kooboo-home .deco-cancel{display:none}
+.kooboo-home .deco-postmark{width:96px;right:-16px;bottom:-4px}
+}
+@media (max-width:640px){
+.kooboo-home .wb-canvas{padding:14px 10px 34px}
+.kooboo-home .wb-sheet{padding:16px 16px 22px;border-radius:18px}
+.kooboo-home .brand{font-size:26px}
+.kooboo-home .head-search{display:none}
+.kooboo-home .head-actions{gap:8px}
+.kooboo-home .site-nav{gap:20px}
+.kooboo-home .site-nav a{font-size:16px;padding-bottom:14px}
+.kooboo-home .site-nav a.is-active::after{width:42px}
+.kooboo-home .hero__title{font-size:clamp(38px,11vw,54px)}
+.kooboo-home .hero__sub{font-size:14px;letter-spacing:.06em;margin-top:10px}
+.kooboo-home .stats-ticket{gap:6px;padding:11px 13px 15px}
+.kooboo-home .stats-row__num{font-size:20px;min-width:24px}
+.kooboo-home .stats-row__unit{font-size:11.5px}
+  .next-card__.kooboo-home{padding:20px 20px 78px}
+.kooboo-home .next-card__title{font-size:25px}
+.kooboo-home .next-card__desc{margin-top:12px}
+.kooboo-home .next-card__arrow{width:46px;height:46px;right:18px;bottom:18px}
+.kooboo-home .next-card__arrow svg{width:17px;height:17px}
+.kooboo-home .next-empty{padding:28px 18px}
+.kooboo-home .next-empty__icon{width:150px}
+.kooboo-home .btn-add{padding:11px 22px;font-size:13.5px}
+.kooboo-home .site-foot{margin-top:26px}
+.kooboo-home .wander-switch{right:10px;bottom:10px;font-size:11px;padding:4px 5px 4px 10px}
+.kooboo-home .wander-switch button{padding:5px 10px;font-size:11px}
+.kooboo-home .deco-edge{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+.kooboo-home *,.kooboo-home *::before,.kooboo-home *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}/* Reference details: consistent scenery contrast at every breakpoint. */
+.kooboo-home .hero__img{filter:saturate(.98) contrast(1.03) brightness(.98);opacity:1}
+.kooboo-home .hero__scene::after{background:linear-gradient(to bottom,rgba(250,252,255,.8),rgba(250,252,255,.1) 17%,transparent 32%,transparent 78%,rgba(247,250,255,.55)),linear-gradient(90deg,rgba(250,252,255,.65),transparent 24%)}
+.kooboo-home .head-search{margin:0}.kooboo-home .head-search input{padding:0;margin:0;border-radius:0;box-shadow:none}
+
+.kooboo-home .recent__polaroid{transform:rotate(4deg);width:min(260px,90%);margin-left:55px;padding:10px;aspect-ratio:1.25}
+.kooboo-home .recent__photo{height:100%;aspect-ratio:auto}
+.kooboo-home .recent__cap{position:absolute;top:17px;left:20px;right:18px;padding:0;text-shadow:0 1px 7px #fff}
+.kooboo-home .recent__label{color:#384565}.kooboo-home .recent__title{font-size:19px}.kooboo-home .recent__sub{font-size:12px;color:#53617d}
+.kooboo-home .recent__map{width:155px;top:-12px;left:0;transform:rotate(-7deg);border:1px solid #deded8;background:#edf0ee}
+.kooboo-home .deco-postmark{top:52px;bottom:auto;right:-8px;width:148px;transform:rotate(19deg)}
+.kooboo-home .deco-cancel{top:98px;bottom:auto;right:83px;transform:rotate(-16deg)}
+.kooboo-home .hero__stats{right:-8px;top:35px}
+.kooboo-home .travel-ticket{position:relative;width:210px;transform:rotate(-3deg);background:#fcf7ed;padding:17px 24px;box-shadow:0 8px 15px #45537d25;clip-path:polygon(1% 0,99% 1%,100% 18%,99% 36%,100% 55%,99% 72%,100% 98%,81% 100%,63% 99%,43% 100%,21% 99%,0 100%,1% 70%,0 45%)}
+.kooboo-home .travel-ticket__label{font:9px Georgia;letter-spacing:.13em;border:1px solid #b4b1a8;padding:4px;display:block;margin-bottom:8px}
+.kooboo-home .travel-ticket__body>div{display:flex;align-items:baseline;gap:12px;margin:7px 0}.kooboo-home .travel-ticket__body strong{font:26px Georgia;min-width:28px}.kooboo-home .travel-ticket__body span{font:13px var(--zh-serif)}.kooboo-home .travel-ticket__mark{position:absolute;right:12px;top:35px;color:#8c8993}
+@media(max-width:900px){.kooboo-home .hero__scene::after{background:linear-gradient(to bottom,rgba(250,252,255,.8),rgba(250,252,255,.1) 17%,transparent 32%,transparent 78%,rgba(247,250,255,.55)),linear-gradient(90deg,rgba(250,252,255,.65),transparent 24%)}.kooboo-home .hero__stats{position:relative;top:auto;right:auto;display:flex;justify-content:flex-end}.kooboo-home .deco-postmark{top:120px}.kooboo-home .recent__stage{width:320px}.kooboo-home .recent__polaroid{margin-left:40px}.kooboo-home .head-search{display:flex}}
+@media(max-width:640px){.kooboo-home .head-search{display:none}.kooboo-home .recent__polaroid{width:240px}.kooboo-home .travel-ticket{width:195px}.kooboo-home .hero__scene{height:310px}.kooboo-home .next-card__body{max-width:100%}}
+/* Physical paper finishing; original Kooboo composition retained. */
+.kooboo-home .hero__scene{border-radius:0;box-shadow:none;overflow:visible;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.12) 14%,rgba(0,0,0,.65) 33%,#000 48%,#000 82%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.12) 14%,rgba(0,0,0,.65) 33%,#000 48%,#000 82%,transparent 100%)}
+.kooboo-home .hero__scene::after{background:linear-gradient(90deg,#f9fbff 0%,transparent 15%,transparent 88%,#f7faff 100%)}
+.kooboo-home .hero__img{filter:saturate(.82) contrast(.94) brightness(1.01)}
+.kooboo-home .travel-ticket{isolation:isolate;clip-path:none;background:none;box-shadow:none;transform:rotate(1deg);padding:24px 27px 20px;filter:drop-shadow(2px 5px 3px rgba(66,58,46,.14)) drop-shadow(-1px 1px 1px rgba(66,58,46,.1))}
+.kooboo-home .travel-ticket::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 20% 10%,#fffdf5,#f1e8d7);clip-path:polygon(0 1%,14% 0,26% 1%,43% 0,58% 1%,76% 0,94% 1%,100% 3%,99% 12%,100% 19%,98% 28%,99% 38%,97% 47%,99% 58%,98% 69%,100% 78%,98% 87%,99% 96%,94% 99%,86% 98%,77% 100%,67% 98%,57% 100%,47% 99%,35% 100%,25% 98%,15% 100%,5% 98%,1% 99%,0 81%,1% 65%,0 48%,1% 31%);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"),linear-gradient(150deg,#fffdf4,#f1e7d5)}
+.kooboo-home .travel-ticket__label{position:absolute;z-index:-2;top:-25px;left:-28px;transform:rotate(-9deg);width:160px;height:60px;background:#eee9df;border:3px double #a5a097;box-shadow:1px 2px 4px #45537d22;padding:8px;font-weight:bold}
+.kooboo-home .travel-ticket__body{position:relative}.kooboo-home .travel-ticket__body>div{margin:7px 0;gap:12px}.kooboo-home .travel-ticket__mark{top:13px;right:15px;font-size:27px;transform:rotate(-16deg)}
+.kooboo-home .recent__stage{padding:12px 0 6px;max-width:310px}
+.kooboo-home .recent__map{display:block;width:48%;height:95%;top:-2%;left:0;transform:rotate(-8deg);padding:8px;background:linear-gradient(110deg,#e8e4d6,#f3eddd);border:0;box-shadow:1px 4px 5px #343e5d30,inset 0 0 0 1px #fff9}
+.kooboo-home .recent__map svg{height:100%;width:100%;color:#9aabb4}
+.kooboo-home .recent__polaroid{width:78%;margin:15px 0 0 19%;padding:9px 10px 13px;aspect-ratio:1.2;transform:rotate(4deg);background:linear-gradient(135deg,#fffdf7,#f1eadf);border-radius:2px;box-shadow:-2px 2px 3px #28324d1c,2px 6px 8px #28324d30,inset 0 0 0 1px #fff9}
+.kooboo-home .recent__polaroid::before{background:rgba(236,224,197,.65);border:0;box-shadow:none;width:57px;height:20px}
+.kooboo-home .recent__photo{border-radius:0}.kooboo-home .recent__cap{top:18px;left:18px;right:14px}.kooboo-home .recent__title{font-size:clamp(14px,1.4vw,19px)}
+.kooboo-home .next-card{min-height:clamp(216px,22.6vw,277px)}
+@media(min-width:901px){
+ .kooboo-home{height:100svh;min-height:0}
+ .kooboo-home .wb-canvas{height:100%;padding:clamp(12px,3vh,32px) 20px}
+ .kooboo-home .wb-sheet{height:100%;min-height:0;overflow:visible;display:flex;flex-direction:column;padding:clamp(16px,2.6vh,26px) clamp(28px,3.5vw,46px) clamp(18px,3vh,30px)}
+ .kooboo-home .site-head{flex-shrink:0}
+ .kooboo-home .wb-main{flex:1;min-height:0;display:flex;flex-direction:column}
+ .kooboo-home .hero{flex:1;min-height:0;margin-top:4px;padding-top:clamp(16px,3vh,30px)}
+ .kooboo-home .hero__content{padding-top:clamp(8px,2vh,16px)}
+ .kooboo-home .hero__scene{top:0;height:calc(100% + 100px);left:0;right:0}
+ .kooboo-home .hero__title{font-size:clamp(40px,8vh,74px)}
+ .kooboo-home .hero__stats{top:clamp(24px,5vh,48px)}
+ .kooboo-home .board{flex:0 0 auto;margin-top:12px}
+ .kooboo-home .next-card{min-height:0;height:clamp(180px,34vh,277px)}
+ .kooboo-home .recent__stage{width:min(100%,34vh,310px)}
+ .kooboo-home .next-card__body{max-width:85%;padding:20px 28px 25px}
+}
+@media(min-width:901px) and (max-height:650px){.kooboo-home .hero__sub{margin-top:8px;font-size:14px}.kooboo-home .hero__stats{top:10px;transform:scale(.8);transform-origin:top right}.kooboo-home .next-card__title{font-size:26px}.kooboo-home .next-card__desc{margin-top:8px}.kooboo-home .brand{font-size:28px}.kooboo-home .site-nav a{font-size:17px}}
+.kooboo-home .next-card__body{position:relative;z-index:3;color:#f6f9ff}
+.kooboo-home .next-card__eyebrow{margin:0;font:14px var(--zh-serif);letter-spacing:.1em;color:#eef4ff}
+.kooboo-home .next-card__title{margin:8px 0 7px;font:600 clamp(26px,3vw,36px)/1.16 var(--zh-serif);color:#f6f9ff}
+.kooboo-home .next-card__meta{font:14px var(--serif);color:#e6efff}
+.kooboo-home .recent__cap{background:linear-gradient(100deg,rgba(255,253,246,.82),rgba(255,253,246,.15));padding:4px 5px 7px;text-shadow:none;left:15px;right:15px;top:15px}
+/* Two targeted composition adjustments: lake extension and recent collage. */
+.kooboo-home .recent__cap{top:auto;left:auto;right:19px;bottom:20px;padding:0;background:none;border:0;box-shadow:none;text-shadow:0 1px 4px rgba(255,255,255,.85)}
+.kooboo-home .recent__label{margin:0;color:#5b6e97;font-family:var(--sans);font-size:16px;font-weight:400;letter-spacing:.09em;white-space:nowrap}
+.kooboo-home .recent__cap{transform:rotate(-4deg);transform-origin:right center}
+.kooboo-home .recent__polaroid:hover .recent__cap{transform:rotate(1.8deg)}
+@media(max-width:640px){.kooboo-home .recent__label{font-size:14px;letter-spacing:.06em}}
+@media(min-width:901px){
+ .kooboo-home .hero__scene{height:calc(100% + 210px);-webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.12) calc((100% - 110px)*.14),rgba(0,0,0,.65) calc((100% - 110px)*.33),#000 calc((100% - 110px)*.48),#000 76%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.12) calc((100% - 110px)*.14),rgba(0,0,0,.65) calc((100% - 110px)*.33),#000 calc((100% - 110px)*.48),#000 76%,transparent 100%)}
+ .kooboo-home .hero__img{height:calc(100% - 110px)}
+ .kooboo-home .hero__scene::before{content:'';position:absolute;left:0;right:0;bottom:0;height:112px;background:url('../assets/winter-lake.jpg') center bottom / 100% auto no-repeat;filter:saturate(.82) contrast(.94) brightness(1.01);z-index:1}
+ .kooboo-home .recent__stage{width:min(100%,38vh,342px);max-width:342px;transform:translate(clamp(16px,2vw,30px),clamp(-42px,-4vh,-22px))}
+}
+/* Compact editorial caption, confined to the photograph's lower left. */
+.kooboo-home .recent__cap{left:21px;right:auto;bottom:24px;top:auto;width:142px;padding:0 0 9px;background:none;border:0;box-shadow:none;text-shadow:none;transform:rotate(-4deg);transform-origin:left bottom}
+.kooboo-home .recent__eyebrow{display:flex;align-items:center;gap:9px;margin:0 0 4px;color:#62758a;font:400 7px/1.2 var(--sans);letter-spacing:.2em;white-space:nowrap}
+.kooboo-home .recent__eyebrow span{display:block;width:24px;height:1px;background:currentColor;opacity:.65}
+.kooboo-home .recent__label{margin:0;color:#455b73;font-family:var(--zh-serif);font-size:20px;line-height:1.35;font-weight:400;letter-spacing:.075em;text-shadow:none}
+.kooboo-home .recent__signature{position:absolute;right:0;bottom:0;color:#697f96;font:400 14px/1 var(--script);letter-spacing:0;transform:rotate(-7deg);white-space:nowrap}
+.kooboo-home .recent__polaroid:hover .recent__cap{transform:rotate(1.8deg)}
+@media(max-width:640px){.kooboo-home .recent__cap{width:134px;left:20px;bottom:23px}.kooboo-home .recent__label{font-size:19px}.kooboo-home .recent__signature{font-size:13px}}
+/* Editorial typography for the next destination. */
+.kooboo-home .next-card{background:#344b64;align-items:flex-end}
+
+
+.kooboo-home .next-card__body{text-shadow:none;max-width:85%;padding:24px 30px 28px}
+.kooboo-home .next-card__eyebrow{color:rgba(244,240,232,.73);font-weight:400}
+.kooboo-home .next-card__title{color:#f4f0e8;font-family:var(--zh-serif);font-weight:400;font-size:clamp(27px,3vw,38px);margin:9px 0 8px;text-shadow:none}
+.kooboo-home .next-card__meta{color:rgba(244,240,232,.72);font-family:var(--serif);font-style:italic;font-weight:400;margin:0}
+.kooboo-home .next-card__desc{color:rgba(244,240,232,.76);font-size:13px;font-weight:400;margin:15px 0 0;text-shadow:none}
+@media(min-width:901px) and (max-height:650px){.kooboo-home .next-card__body{padding:16px 28px 20px}.kooboo-home .next-card__title{font-size:27px;margin:6px 0}.kooboo-home .next-card__desc{margin-top:9px}}
+@media(max-width:640px){.kooboo-home .next-card__body{padding:22px 24px 26px;max-width:85%}.kooboo-home .next-card__title{font-size:27px}}
+
+/* Image-free, layered slate-blue to navy gradient. */
+.kooboo-home .next-card{background:linear-gradient(rgba(16,24,49,.045),rgba(16,24,49,.045)),linear-gradient(116deg,rgba(104,213,205,.36) 0%,rgba(107,194,216,.14) 28%,rgba(154,137,231,.3) 58%,rgba(119,153,226,.12) 82%,transparent 100%),linear-gradient(180deg,#789db6 0%,#708fb7 18%,#657fae 36%,#526a9b 54%,#40547f 72%,#303e65 88%,#252e50 100%)}
+/* Scale only the statistics paper and its typography as one composition. */
+.kooboo-home .travel-ticket{--ticket-unit:clamp(.76px,min(.075vw,.14vh),1px);width:calc(210 * var(--ticket-unit));padding:calc(24 * var(--ticket-unit)) calc(27 * var(--ticket-unit)) calc(20 * var(--ticket-unit))}
+.kooboo-home .travel-ticket__body>div{margin:calc(7 * var(--ticket-unit)) 0;gap:calc(12 * var(--ticket-unit))}
+.kooboo-home .travel-ticket__body strong{font-size:calc(26 * var(--ticket-unit));min-width:calc(28 * var(--ticket-unit))}
+.kooboo-home .travel-ticket__body span{font-size:calc(13 * var(--ticket-unit));white-space:nowrap}
+.kooboo-home .travel-ticket__label{top:calc(-25 * var(--ticket-unit));left:calc(-28 * var(--ticket-unit));width:calc(160 * var(--ticket-unit));height:calc(60 * var(--ticket-unit));padding:calc(8 * var(--ticket-unit));font-size:calc(9 * var(--ticket-unit));border-width:calc(3 * var(--ticket-unit))}
+.kooboo-home .travel-ticket__mark{top:calc(13 * var(--ticket-unit));right:calc(15 * var(--ticket-unit));font-size:calc(27 * var(--ticket-unit))}
+@media(min-width:901px) and (max-height:650px){.kooboo-home .hero__stats{transform:none}}
+@media(max-width:900px){.kooboo-home .travel-ticket{--ticket-unit:clamp(.72px,.115vw,.95px)}}

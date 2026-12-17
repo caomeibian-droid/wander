@@ -1,0 +1,22 @@
+CREATE TABLE travel_memories (
+ id CHAR(36) PRIMARY KEY,
+ user_id BIGINT NOT NULL,
+ title VARCHAR(200) NOT NULL,
+ destination VARCHAR(200) NOT NULL,
+ country VARCHAR(100),
+ start_date DATE NOT NULL,
+ end_date DATE NOT NULL,
+ cover_image_url MEDIUMTEXT,
+ photo_count INT NOT NULL DEFAULT 0,
+ reflection VARCHAR(500) NOT NULL DEFAULT '',
+ story TEXT NOT NULL,
+ is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
+ favorite_image_url MEDIUMTEXT,
+ favorite_caption VARCHAR(500) NOT NULL DEFAULT '',
+ created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+ FOREIGN KEY (user_id) REFERENCES users(id),
+ CONSTRAINT ck_memory_dates CHECK(end_date >= start_date),
+ CONSTRAINT ck_memory_photo_count CHECK(photo_count >= 0),
+ INDEX idx_memory_user_date(user_id,start_date)
+);

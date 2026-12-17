@@ -1,0 +1,10 @@
+client/node_modules/
+client/dist/
+client/*.tsbuildinfo
+server/target/
+server/data/
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/

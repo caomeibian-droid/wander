@@ -1,0 +1,30 @@
+server:
+  port: ${PORT:${SERVER_PORT:18080}}
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+spring:
+  servlet:
+    multipart:
+      max-file-size: 512KB
+      max-request-size: 2MB
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/wander?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC}
+    username: ${DB_USERNAME:wander}
+    password: ${DB_PASSWORD:}
+  flyway:
+    enabled: true
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+wander:
+  jwt-secret: ${JWT_SECRET}
+  cors-origin: ${CORS_ORIGIN:http://localhost:5173}
+  avatar-directory: ${AVATAR_DIRECTORY:data/avatars}
+  agent-key: ${WANDER_AGENT_KEY:}
+  mcp:
+    public-origin: ${MCP_PUBLIC_ORIGIN:http://localhost:18080}
+    web-origin: ${MCP_WEB_ORIGIN:http://localhost:5173}
+    chatgpt-client-id: ${MCP_CHATGPT_CLIENT_ID:https://chatgpt.com/oauth/client.json}
+    chatgpt-redirect: ${MCP_CHATGPT_REDIRECT:https://chatgpt.com/connector_platform_oauth_redirect}

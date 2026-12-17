@@ -1,0 +1,50 @@
+/* Original PNG stationery. Coordinates below are measured in the source images. */
+.trip-note-placement{max-width:none}
+.trip-paper-note.note-png,.trip-note-composer.note-png{container-type:inline-size;position:relative;width:100%;padding:0;min-height:0;border:0;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(1px 3px 2px #536c801e);font:400 14px var(--zh-serif)}
+.trip-note-composer.note-png{position:absolute;transform:rotate(-1deg)}
+.trip-paper-note.note-png::before,.trip-note-composer.note-png::before{display:none}
+.note-sheet{position:relative;width:100%;height:66.6666667cqw;aspect-ratio:1536/1024;transition:height .3s ease;isolation:isolate}
+.note-sheet--long{height:calc(var(--source-height,1536)*.09765625cqw);aspect-ratio:1024/var(--source-height,1536)}
+.note-original-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;z-index:-1}
+.note-long-artwork{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none;user-select:none;z-index:-1;animation:note-paper-unfold .3s ease-out}
+.note-image-slice,.note-image-middle,.note-image-tile{position:relative;flex-shrink:0;overflow:hidden;width:100%}
+.note-image-slice--top{height:54.6875cqw}
+.note-image-middle{height:calc(50.78125cqw + var(--extra-rows,0)*6.11979167cqw)}
+.note-image-slice--bottom{height:44.53125cqw}
+.note-image-tile{height:7.8125cqw}
+.note-image-slice img,.note-image-tile img{position:absolute;left:0;top:0;width:100%;height:auto;max-width:none;pointer-events:none;user-select:none}
+.note-image-tile img{top:-54.6875cqw}
+.note-image-slice--bottom img{top:-105.46875cqw}
+.trip-paper-note .note-png-meta,.trip-note-composer .note-png-meta{position:absolute;left:57%;right:18%;top:17cqw;display:flex;gap:6px;align-items:baseline;margin:0;padding:0;background:none;min-height:0;font:400 9px/1.3 var(--zh-serif);color:#8094a7;white-space:nowrap}
+.note-png-meta>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.trip-paper-note .note-png-meta time{font:8px var(--serif);color:#9aa9b5;margin:0;flex-shrink:0}
+.uses-long-paper .note-png-meta{left:39%;right:22%;top:34cqw}
+.note-text-line{position:absolute;left:16%;width:60%;height:6.11979167cqw;transform:translateY(-100%);display:flex;align-items:end;gap:3px;font:400 14px/1 var(--zh-serif);color:#536a83;white-space:pre;letter-spacing:0;text-shadow:none}
+.note-text-line>span{display:block;min-width:0;flex:1;overflow:hidden;white-space:pre;line-height:1.05;padding-bottom:1px}
+.uses-long-paper .note-text-line{width:70%}
+.uses-long-paper .note-text-line::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:#aebed044;pointer-events:none}
+.trip-notes-layer .note-text-expand{flex-shrink:0;display:block;margin:0;padding:0 0 1px;border:0;border-radius:0;background:none;box-shadow:none;color:#8d9eb0;font:11px/1.2 var(--zh-serif);cursor:pointer;white-space:nowrap}
+.trip-paper-note .note-png-actions,.trip-note-composer .note-png-actions{position:absolute;left:45%;right:23%;top:47.5cqw;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:5px 10px;margin:0;padding:0;background:none;color:#8a9faf;border:0;height:auto;min-height:0;box-shadow:none;font:10px/1.4 var(--zh-serif)}
+.trip-paper-note .note-png-actions button,.trip-note-composer .note-png-actions button,.note-png-editor-actions button{border:0;border-radius:0;background:none;box-shadow:none;color:#8097aa;font:10px/1.4 var(--zh-serif);padding:0;margin:0;cursor:pointer;white-space:nowrap}
+.note-png-actions small,.note-reader-page{font:9px/1.4 var(--serif);color:#9dabb6}
+.uses-long-paper .note-png-actions{left:20%;right:42%;top:auto;bottom:34cqw}
+.note-png .trip-note-error{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-png-editor{position:absolute;inset:0}
+.trip-notes-layer .note-png-editor textarea{position:absolute;left:16%;top:18.0859375cqw;width:60%;height:24.4791667cqw;min-height:0;max-height:none;resize:none;overflow:hidden;scrollbar-width:none;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;color:#536a83;font:400 14px/6.11979167cqw var(--zh-serif);outline:none;text-shadow:none}
+.note-png-editor textarea::-webkit-scrollbar{display:none}.note-png-editor textarea::placeholder{color:#a8b4bf;opacity:.8}
+.note-png-editor-actions{position:absolute;left:45%;top:47.5cqw;display:flex;gap:10px}
+.trip-notes-layer .note-png .trip-note-peel{left:auto;right:12%;bottom:14%;width:12%;height:17%;border:0;background:none;box-shadow:none;clip-path:none;opacity:1;cursor:grab;touch-action:none}
+.trip-notes-layer .note-png .trip-note-peel:focus-visible{outline:1px dashed #95afc5;border-radius:30%}
+.note-png .trip-note-peel-hint{left:46%;right:auto;top:58cqw;bottom:auto;font:8px/1.2 var(--zh-serif);color:#a4b2bd;opacity:0;transition:opacity .15s}
+.note-png:hover .trip-note-peel-hint,.note-png:focus-within .trip-note-peel-hint{opacity:.8}
+.trip-notes-layer .uses-long-paper .trip-note-peel{right:3%;bottom:12%;width:12%;height:8%}
+.uses-long-paper .trip-note-peel-hint{left:20%;top:auto;bottom:24cqw}
+.trip-paper-note.note-png.is-peeling{box-shadow:none;filter:drop-shadow(3px var(--peel-shadow,7px) 4px #536c802b)}
+@keyframes note-paper-unfold{from{opacity:.4;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@media(max-width:680px){.trip-paper-note.note-png,.trip-note-composer.note-png{padding:0}.note-text-line{font-size:14px}.note-png .trip-note-peel-hint{opacity:.7}}
+@media(prefers-reduced-motion:reduce){.note-sheet,.note-png .trip-note-peel-hint{transition:none}.note-long-artwork{animation:none}}
+/* Keep the cat clear on row one, and join the original long-paper slices exactly. */
+.note-sheet--short .note-text-line:first-child{left:32%;width:44%}
+.note-middle-source{position:relative;width:100%;height:50.78125cqw;overflow:hidden;transform-origin:50% 0}
+.note-middle-source img{position:absolute;left:0;top:-54.6875cqw;width:100%;height:auto;max-width:none;pointer-events:none;user-select:none}
+.note-png-editor textarea{box-sizing:border-box}
+.trip-notes-layer .note-png-editor textarea{padding-left:0;text-indent:calc(16cqw)}

@@ -1,0 +1,16 @@
+.home-snow{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;contain:strict}
+.home-snow__flake{position:absolute;top:-8px;left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);opacity:0;animation:home-snow-fall var(--snow-duration) var(--snow-delay) linear infinite;pointer-events:none}
+.home-snow__flake i{display:block;width:100%;height:100%;border-radius:46% 54% 58% 42%;background:#fff;animation:home-snow-sway calc(var(--snow-duration)*.43) var(--snow-delay) ease-in-out infinite alternate}
+.home-snow__flake--far i{filter:blur(.25px)}
+.home-snow__flake--middle i{filter:blur(.45px)}
+.home-snow__flake--near i{filter:blur(1px)}
+@keyframes home-snow-fall{0%{transform:translate3d(0,-8px,0);opacity:0}8%{opacity:var(--snow-opacity)}90%{opacity:var(--snow-opacity)}100%{transform:translate3d(var(--snow-drift),calc(100vh + 18px),0);opacity:0}}
+@keyframes home-snow-sway{from{transform:translateX(0)}to{transform:translateX(var(--snow-sway))}}
+@media(max-width:640px){.home-snow__flake:nth-child(3n){display:none}}
+@media(prefers-reduced-motion:reduce){.home-snow{display:none}.home-snow__flake,.home-snow__flake i{animation:none}}
+.snow-foreground{position:fixed;inset:0;z-index:21;pointer-events:none;overflow:hidden;contain:strict}
+.snow-foreground__flake{position:absolute;top:-16px;left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);opacity:0;pointer-events:none;animation:foreground-snow-fall var(--snow-duration) var(--snow-delay) linear infinite}
+.snow-foreground__flake i{display:block;width:100%;height:100%;border-radius:45% 55% 52% 48%;background:#f5f8ff;filter:blur(var(--snow-blur));animation:foreground-snow-depth calc(var(--snow-duration)*.55) var(--snow-delay) ease-in-out infinite alternate}
+@keyframes foreground-snow-fall{0%{transform:translate3d(0,-16px,0);opacity:0}12%{opacity:var(--snow-opacity)}84%{opacity:var(--snow-opacity)}100%{transform:translate3d(var(--snow-drift),calc(100vh + 32px),0);opacity:0}}
+@keyframes foreground-snow-depth{from{transform:translateX(0) scale(.92)}to{transform:translateX(var(--snow-sway)) scale(var(--snow-scale))}}
+@media(prefers-reduced-motion:reduce){.snow-foreground{display:none}.snow-foreground__flake,.snow-foreground__flake i{animation:none}}

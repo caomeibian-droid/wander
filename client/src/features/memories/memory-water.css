@@ -1,0 +1,16 @@
+.memories-intro{position:relative;isolation:isolate}
+.memory-water{position:absolute;left:-12px;right:-12px;top:0;height:0;z-index:2;overflow:hidden;pointer-events:none;contain:paint;mask-image:linear-gradient(180deg,transparent,#000 25%,#000 78%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 25%,#000 78%,transparent)}
+.memory-water canvas{display:block;width:100%;height:100%;pointer-events:none}
+.memory-water__accessible{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.memory-water[data-unavailable=true] .memory-water__accessible{position:absolute;left:12%;top:45%;width:65%;height:auto;clip-path:none;color:#71889c;font:italic 16px/1.5 var(--serif)}
+.memories-intro__overview{z-index:3}.memories-intro__photos{z-index:3}
+.memories-intro>.memories-toolbar{position:relative;z-index:4}
+.memory-water-stage{height:clamp(380px,47vw,540px);position:relative;isolation:isolate;border-radius:7px;box-shadow:0 15px 45px #53728d14;background:#ecf1f6;touch-action:pan-y;overflow:hidden}
+.memory-water-stage .memory-water{inset:0;width:100%;height:100%;mask-image:none;-webkit-mask-image:none;z-index:0}
+.memory-water-stage__label{position:absolute;left:32px;top:24px;font:9px/1.4 Arial,sans-serif;letter-spacing:2px;color:#5f7c9680;pointer-events:none;z-index:1}
+.memory-water-stage__photo{position:absolute;right:40px;bottom:42px;width:23%;margin:0;padding:10px 10px 7px;background:#faf8f1;transform:rotate(7deg);box-shadow:2px 10px 13px #405c7a26;pointer-events:none;z-index:2}
+.memory-water-stage__photo:before{content:'';position:absolute;width:40%;height:23px;background:#f1e9d7a1;left:28%;top:-10px;transform:rotate(-5deg)}
+.memory-water-stage__photo img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
+.memory-water-stage__photo figcaption{font:italic 18px/1.8 Georgia,serif;text-align:center;color:#7b98b6}
+.memories-intro--demo>.memories-toolbar{margin-top:12px}
+@media(max-width:650px){.memory-water-stage{height:470px}.memory-water-stage__photo{right:19px;bottom:28px;width:31%;padding:6px}.memory-water-stage__photo figcaption{font-size:11px}.memory-water-stage__label{left:18px;font-size:8px}}
