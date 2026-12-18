@@ -8,7 +8,7 @@ import './chatgpt-connection.css'
 
 const consentCopy = '连接后，小机可以陪你访问「和小机一起」的旅行与回忆，并使用 Wander 提供的旅行协作能力，包括编辑行程、留言、添加回忆纸条和创建笔记草稿。你可以随时断开连接。'
 const oauthKeys = ['client_id', 'redirect_uri', 'response_type', 'resource', 'scope', 'state', 'code_challenge', 'code_challenge_method']
-interface Connection { displayName: string; avatarUrl: string | null; connected: boolean; revoked: boolean; scopes: string[] }
+interface Connection { displayName: string; connected: boolean; revoked: boolean; scopes: string[] }
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : '操作失败，请重试'
@@ -19,7 +19,6 @@ export function ChatGptConnection({ trip }: { trip?: Trip }) {
   const path = '/mcp/connection'
   const [status, setStatus] = useState<Connection>()
   const [name, setName] = useState('小机')
-  const [avatar, setAvatar] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -29,7 +28,7 @@ export function ChatGptConnection({ trip }: { trip?: Trip }) {
     setError(''); setNotice(''); setBusy(true)
     try {
       const connection = await request<Connection>(path)
-      setStatus(connection); setName(connection.displayName); setAvatar(connection.avatarUrl ?? '')
+      setStatus(connection); setName(connection.displayName)
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
   }
@@ -37,7 +36,7 @@ export function ChatGptConnection({ trip }: { trip?: Trip }) {
   async function save(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try {
-      setStatus(await request<Connection>(path, { method: 'PUT', body: JSON.stringify({ displayName: name, avatarUrl: avatar }) }))
+      setStatus(await request<Connection>(path, { method: 'PUT', body: JSON.stringify({ displayName: name }) }))
       setNotice('已保存小机资料')
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
@@ -62,9 +61,7 @@ export function ChatGptConnection({ trip }: { trip?: Trip }) {
       <p>{consentCopy}</p>
       {status?.connected && !status.scopes.includes('plan:write') && <p>旧连接仍可使用原旅行。重新授权后可开启账号级协作。</p>}
       <form className="trip-form" onSubmit={save}>
-        {avatar.startsWith('https://') && <img className="trip-mcp-avatar" src={avatar} alt="小机头像预览" referrerPolicy="no-referrer"/>}
         <label>小机显示名称<input required maxLength={80} value={name} onChange={event => setName(event.target.value)}/></label>
-        <label>小机头像（可选）<input type="url" maxLength={1000} placeholder="https://…" value={avatar} onChange={event => setAvatar(event.target.value)}/></label>
         <div className="form-actions">
           <button className="button ghost" type="button" onClick={() => dialog.current?.close()}>关闭</button>
           {status?.connected && <button className="button ghost" disabled={busy} type="button" onClick={() => void disconnect()}>断开连接</button>}
