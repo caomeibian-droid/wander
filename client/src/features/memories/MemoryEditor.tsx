@@ -1,21 +1,39 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { compressImage } from '../community/images'
 import { MemoryImage } from './MemoryImage'
 import type { MemoryInput, TravelMemory } from './model'
 
 function PhotoField({ label, value, onChange, onReading }: { label: string; value: string | null; onChange: (value: string | null) => void; onReading: (reading: boolean) => void }) {
   const [error, setError] = useState(''), [reading, setReading] = useState(false)
-  const reader = useRef<FileReader | null>(null)
-  useEffect(() => () => { if (reader.current?.readyState === FileReader.LOADING) reader.current.abort() }, [])
-  function choose(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]; event.target.value = ''
-    if (!file) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 1024 * 1024) { setError('请选择 1MB 以内的 JPG、PNG 或 WebP 图片。'); return }
-    setReading(true); onReading(true); setError(''); const next = new FileReader(); reader.current = next
-    next.onload = () => { if (typeof next.result === 'string') onChange(next.result); setReading(false); onReading(false) }
-    next.onerror = () => { setError('图片读取失败，请重试。'); setReading(false); onReading(false) }
-    next.readAsDataURL(file)
+  const operation = useRef<AbortController | null>(null)
+  useEffect(() => () => operation.current?.abort(), [])
+  async function choose(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || operation.current) return
+    const controller = new AbortController()
+    operation.current = controller
+    setReading(true)
+    onReading(true)
+    setError('')
+    try {
+      const compressed = await compressImage(file)
+      if (controller.signal.aborted) return
+      const encoded = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject()
+        reader.onerror = reject
+        reader.readAsDataURL(compressed)
+      })
+      if (!controller.signal.aborted) onChange(encoded)
+    } catch (error) {
+      if (!controller.signal.aborted) setError(error instanceof Error ? error.message : '图片读取失败，请重试。')
+    } finally {
+      operation.current = null
+      if (!controller.signal.aborted) { setReading(false); onReading(false) }
+    }
   }
-  return <div className="memory-photo-field"><span>{label}</span><div><MemoryImage src={value} alt={`${label}预览`} /><div><label className="memory-secondary-button">{reading ? '读取中…' : '选择图片'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={`选择${label}`} disabled={reading} onChange={choose} hidden /></label><button type="button" className="memory-text-button" onClick={() => onChange(null)}>移除图片</button><p>JPG / PNG / WebP，单张不超过 1MB。未选择时使用默认旅行封面。</p></div></div>{error && <small role="alert">{error}</small>}</div>
+  return <div className="memory-photo-field"><span>{label}</span><div><MemoryImage src={value} alt={`${label}预览`} /><div><label className="memory-secondary-button">{reading ? '正在压缩…' : '选择图片'}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" aria-label={`选择${label}`} disabled={reading} onChange={choose} hidden /></label><button type="button" className="memory-text-button" disabled={reading} onClick={() => onChange(null)}>移除图片</button><p>支持 25 MiB 以内的 JPG、PNG、WebP、AVIF 或 GIF，选择后自动压缩。</p></div></div>{error && <small role="alert">{error}</small>}</div>
 }
 
 function MemoryForm({ initial, onSave, onCancel }: { initial?: TravelMemory; onSave: (input: MemoryInput) => Promise<void>; onCancel: () => void }) {
