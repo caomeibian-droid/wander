@@ -2,13 +2,11 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { request } from '../../api/client'
 import { AuthModal } from '../../components/home/AuthModal'
-import { memoryService, type TravelMemory } from '../memories/model'
 import { useAuth } from '../../store/auth'
 import type { Trip } from '../../types'
 import './chatgpt-connection.css'
 
-const consentCopy = '连接后，小机可以陪你访问「和小机一起」的旅行与明确关联的回忆，并使用 Wander 提供的旅行协作能力，包括编辑行程、留言、添加回忆纸条和创建私人社区草稿。你可以随时断开连接。'
-interface MemoryLink { memoryId: string; title: string }
+const consentCopy = '连接后，小机可以陪你访问「和小机一起」的旅行与回忆，并使用 Wander 提供的旅行协作能力，包括编辑行程、留言、添加回忆纸条和创建笔记草稿。你可以随时断开连接。'
 const oauthKeys = ['client_id', 'redirect_uri', 'response_type', 'resource', 'scope', 'state', 'code_challenge', 'code_challenge_method']
 interface Connection { displayName: string; avatarUrl: string | null; connected: boolean; revoked: boolean; scopes: string[] }
 
@@ -19,9 +17,6 @@ function message(error: unknown) {
 export function ChatGptConnection({ trip }: { trip?: Trip }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const path = '/mcp/connection'
-  const linkPath = trip ? `/trips/${trip.id}/linked-memory` : null
-  const [memories, setMemories] = useState<TravelMemory[]>([])
-  const [linked, setLinked] = useState('')
   const [status, setStatus] = useState<Connection>()
   const [name, setName] = useState('小机')
   const [avatar, setAvatar] = useState('')
@@ -33,8 +28,7 @@ export function ChatGptConnection({ trip }: { trip?: Trip }) {
     dialog.current?.showModal()
     setError(''); setNotice(''); setBusy(true)
     try {
-      const [connection, items, link] = await Promise.all([request<Connection>(path), linkPath ? memoryService.list() : [], linkPath ? request<MemoryLink | null>(linkPath) : null])
-      setMemories(items); setLinked(link?.memoryId ?? '')
+      const connection = await request<Connection>(path)
       setStatus(connection); setName(connection.displayName); setAvatar(connection.avatarUrl ?? '')
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
@@ -59,16 +53,6 @@ export function ChatGptConnection({ trip }: { trip?: Trip }) {
     finally { setBusy(false) }
   }
 
-  async function saveLink() {
-    if (!linkPath) return
-    setBusy(true); setError(''); setNotice('')
-    try {
-      await request<MemoryLink | null>(linkPath, { method: 'PUT', body: JSON.stringify({ memoryId: linked || null }) })
-      setNotice('已保存回忆关联')
-    } catch (error) { setError(message(error)) }
-    finally { setBusy(false) }
-  }
-
   return <>
     <button type="button" className={trip ? undefined : 'button ghost'} onClick={() => void open()}>连接我的小机</button>
     <dialog ref={dialog} className="book-edit trip-mcp-paper" aria-label="连接我的小机">
@@ -87,13 +71,6 @@ export function ChatGptConnection({ trip }: { trip?: Trip }) {
           <button className="button primary" disabled={busy}>保存小机资料</button>
         </div>
       </form>
-      {linkPath && <div className="trip-form">
-        <label>这趟旅行的回忆<select value={linked} onChange={event => setLinked(event.target.value)}>
-          <option value="">未关联回忆</option>
-          {memories.map(item => <option key={item.id} value={item.id}>{item.title} · {item.destination}</option>)}
-        </select></label>
-        <button type="button" className="button ghost" disabled={busy} onClick={() => void saveLink()}>保存回忆关联</button>
-      </div>}
       {notice && <p role="status">{notice}</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </dialog>

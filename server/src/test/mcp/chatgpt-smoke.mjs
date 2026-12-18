@@ -13,10 +13,10 @@ async function send(path, { method = 'GET', token, body, form, expected = 200 } 
     method, redirect: 'manual',
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       ...(path === '/mcp' ? { Accept: 'application/json, text/event-stream' } : {}),
     },
-    body: form ? new URLSearchParams(form) : body ? JSON.stringify(body) : undefined,
+    body: form ? new URLSearchParams(form) : body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   })
   assert.equal(response.status, expected, `${method} ${path}`)
   const data = response.headers.get('content-type')?.includes('json') ? await response.json() : null
@@ -100,9 +100,9 @@ try {
   assert.equal((await rpc('initialize',{protocolVersion:'2025-11-25'})).data.result.protocolVersion,'2025-11-25')
   await send('/mcp',{method:'POST',body:{jsonrpc:'2.0',method:'notifications/initialized'},expected:202})
   const descriptors=(await rpc('tools/list',{})).data.result.tools
-  assert.equal(descriptors.length,17)
+  assert.equal(descriptors.length,20)
   assert.ok(descriptors.every(tool=>!Object.hasOwn(tool.inputSchema.properties,'userId')))
-  assert.deepEqual(Object.keys(descriptors.find(tool=>tool.name==='add_memory_note').inputSchema.properties).sort(),['requestId','text'])
+  assert.deepEqual(Object.keys(descriptors.find(tool=>tool.name==='add_memory_note').inputSchema.properties).sort(),['memoryId','requestId','text'])
   assert.ok(!descriptors.some(tool=>tool.name.includes('publish')))
   const unauth=await call('get_trip',{},null,401)
   assert.deepEqual(unauth.data.result._meta['mcp/www_authenticate'],[unauth.response.headers.get('www-authenticate')])
@@ -135,7 +135,7 @@ try {
     assert.equal(updated.version,++version)
     return updated
   }
-  await mutate('add_trip_day',{title:'Day 3'})
+  const addedDay=await mutate('add_trip_day',{title:'Day 3'})
   await mutate('update_trip_day',{dayId:day.id,title:'Night',notes:'Northern lights'})
   const item=await mutate('add_itinerary_item',{dayId:day.id,text:'追极光'})
   await mutate('update_itinerary_item',{dayId:day.id,itemId:item.itemId,text:'晚上追极光',done:true})
@@ -150,40 +150,86 @@ try {
   assert.equal(stale.structuredContent.code,'conflict')
   await mutate('delete_itinerary_item',{dayId:day.id,itemId:item.itemId})
   await mutate('delete_checklist_item',{itemId:checked.itemId})
+  const staleDay=await resultOf('delete_trip_day',{tripId:ai,dayId:addedDay.dayId,expectedVersion:version-1},token)
+  assert.equal(staleDay.structuredContent.code,'conflict')
+  await mutate('delete_trip_day',{dayId:day.id})
+  const shortened=await tool('get_trip_plan',{tripId:ai},token)
+  assert.equal(shortened.version,version)
+  assert.deepEqual(shortened.days.map(day=>day.id),[first.days[0].id,addedDay.dayId])
+  assert.deepEqual(shortened.days.map(day=>day.number),[1,2])
+  for (const tripId of [friend,foreign]) {
+    assert.ok((await resultOf('delete_trip_day',{tripId,dayId:addedDay.dayId,expectedVersion:version},token)).isError)
+    assert.ok((await resultOf('update_trip_details',{tripId,title:'Forbidden'},token)).isError)
+  }
+  for (const extra of [{mode:'FRIEND'},{owner:1},{members:[]}]) {
+    assert.ok((await resultOf('update_trip_details',{tripId:ai,title:'Forbidden',...extra},token)).isError)
+  }
+  assert.ok((await resultOf('update_trip_details',{tripId:ai,endDate:'2026-12-31'},token)).isError)
+  const details={title:'Winter trip',destination:'Sapporo',country:'Japan',startDate:'2027-02-01',endDate:'2027-02-05'}
+  assert.deepEqual(await tool('update_trip_details',{tripId:ai,...details},token),{tripId:ai,...details})
+  const ready=(await send(`/api/trips/${ai}`,{method:'PATCH',token:jwt,body:{preparationProgress:100}})).data
+  assert.equal(ready.preparationProgress,100)
+  assert.equal(ready.status,'PLANNING')
+  const sourcePath=`/api/trips/${ai}/memory`
+  assert.equal((await send(sourcePath,{token:jwt})).data.memoryId,null)
+  await send(sourcePath,{method:'POST',token:jwt,expected:409})
+  await send(`/api/trips/${ai}`,{method:'PATCH',token:jwt,body:{status:'COMPLETED'}})
+  await send(sourcePath,{method:'POST',token:guest,expected:404})
+  const generated=await Promise.all([1,2].map(()=>send(sourcePath,{method:'POST',token:jwt})))
+  const generatedId=generated[0].data.memoryId
+  memories.push({id:generatedId,token:jwt})
+  assert.equal(generated[1].data.memoryId,generatedId)
+  assert.equal((await send(sourcePath,{token:jwt})).data.memoryId,generatedId)
+  const generatedMemory=(await send('/api/memories/'+generatedId,{token:jwt})).data
+  for (const [key,value] of Object.entries(details)) assert.equal(generatedMemory[key],value)
+  assert.equal((await tool('get_memory',{memoryId:generatedId},token)).title,details.title)
   const otherPlan=await tool('get_trip_plan',{tripId:other},token)
   assert.equal((await resultOf('add_trip_comment',{tripId:ai,content:'bad',anchor:otherPlan.days[1].commentAnchor},token)).isError,true)
 
-  const ownedMemory=await memory(jwt,'Linked Memory')
+  const ownedMemory=await memory(jwt,'Owned Memory')
+  const extraMemory=await memory(jwt,'Another Memory')
   const foreignMemory=await memory(guest,'Guest Memory')
+  const listed=await tool('list_memories',{},token)
+  assert.deepEqual(new Set(listed.memories.map(item=>item.memoryId)),new Set([ownedMemory,extraMemory,generatedId]))
+  assert.ok(!JSON.stringify(listed).includes('private-cover'))
+  for(const [name,args] of [
+    ['get_memory',{memoryId:foreignMemory}],
+    ['add_memory_keepsake',{memoryId:foreignMemory,expectedVersion:0,text:'bad'}],
+    ['add_memory_note',{memoryId:foreignMemory,requestId:'bad',text:'bad'}],
+  ])assert.equal((await resultOf(name,args,token)).isError,true)
   assert.equal((await resultOf('get_trip_memory',{tripId:ai},token)).isError,true)
-  await send(`/api/trips/${ai}/linked-memory`,{method:'PUT',token:jwt,body:{memoryId:foreignMemory},expected:404})
-  await send(`/api/trips/${ai}/linked-memory`,{method:'PUT',token:jwt,body:{memoryId:ownedMemory}})
-  const linked=await tool('get_trip_memory',{tripId:ai},token)
-  assert.equal(linked.title,'Linked Memory')
-  assert.ok(!JSON.stringify(linked).includes('private-cover'))
-  const keepsakes=await tool('add_memory_keepsake',{tripId:ai,expectedVersion:linked.keepsakesVersion,text:'难忘的一天'},token)
+  const entry=await tool('get_memory',{memoryId:ownedMemory},token)
+  assert.equal(entry.title,'Owned Memory')
+  assert.ok(!JSON.stringify(entry).includes('private-cover'))
+  const keepsakes=await tool('add_memory_keepsake',{memoryId:ownedMemory,expectedVersion:entry.keepsakesVersion,text:'难忘的一天'},token)
   assert.deepEqual(keepsakes.items,['难忘的一天'])
-  const requestId=linked.noteRequestPrefix+'same-note'
-  assert.equal((await resultOf('add_memory_note',{text:'bad',requestId,x:0},token)).isError,true)
-  const retryNote=()=>tool('add_memory_note',{requestId,text:'留一句'},token)
-  const [collageNote,retry]=await Promise.all([retryNote(),retryNote()])
+  const args={memoryId:ownedMemory,requestId:'same-note',text:'留一句'}
+  assert.equal((await resultOf('add_memory_note',{...args,x:0},token)).isError,true)
+  const [collageNote,retry]=await Promise.all([tool('add_memory_note',args,token),tool('add_memory_note',args,token)])
   assert.deepEqual(retry,collageNote)
-  assert.equal((await tool('get_trip_memory',{tripId:ai},token)).collageText.length,1)
-  assert.equal((await resultOf('add_memory_note',{requestId:foreign+':bad',text:'bad'},token)).isError,true)
+  assert.equal((await tool('get_memory',{memoryId:ownedMemory},token)).collageText.length,1)
+  assert.deepEqual((await tool('get_memory',{memoryId:extraMemory},token)).collageText,[])
 
+  const earlier=await tool('create_community_post_draft',{tripId:ai,title:'Earlier smoke draft '+suffix,body:'较早的草稿'},token)
   const draft=await tool('create_community_post_draft',{tripId:ai,title:'Private smoke draft '+suffix,
     body:'旅行正文',poll:{title:'投票',options:['山','海']}},token)
   const drafts=(await send('/api/community/drafts',{token:jwt})).data
-  assert.equal(drafts[0].id,draft.draftId)
+  assert.deepEqual(drafts.map(item=>item.id),[draft.draftId,earlier.draftId])
   assert.equal(drafts[0].aiName,'小机测试')
   assert.deepEqual((await send('/api/community/drafts',{token:guest})).data,[])
   await send('/api/community/drafts',{expected:401})
   assert.equal((await send('/api/community/posts?keyword='+encodeURIComponent(drafts[0].document.title))).data.items.length,0)
-  await send(`/api/community/drafts/${draft.draftId}/publish`,{method:'POST',token,body:drafts[0].document,expected:401})
-  await send(`/api/community/drafts/${draft.draftId}/publish`,{method:'POST',token:guest,body:drafts[0].document,expected:404})
-  publicPost=(await send(`/api/community/drafts/${draft.draftId}/publish`,{method:'POST',token:jwt,body:drafts[0].document})).data.id
+  function draftForm(document) {
+    const form=new FormData()
+    form.append('post',new Blob([JSON.stringify(document)],{type:'application/json'}),'post.json')
+    return form
+  }
+  await send(`/api/community/drafts/${draft.draftId}/publish`,{method:'POST',token,body:draftForm(drafts[0].document),expected:401})
+  await send(`/api/community/drafts/${draft.draftId}/publish`,{method:'POST',token:guest,body:draftForm(drafts[0].document),expected:404})
+  publicPost=(await send(`/api/community/drafts/${draft.draftId}/publish`,{method:'POST',token:jwt,body:draftForm(drafts[0].document)})).data.id
   assert.equal((await send('/api/community/posts/'+publicPost)).data.title,drafts[0].document.title)
-  assert.deepEqual((await send('/api/community/drafts',{token:jwt})).data,[])
+  assert.deepEqual((await send('/api/community/drafts',{token:jwt})).data.map(item=>item.id),[earlier.draftId])
+  await send(`/api/community/drafts/${draft.draftId}/publish`,{method:'POST',token:jwt,body:draftForm(drafts[0].document),expected:404})
 
   const refreshForm={grant_type:'refresh_token',client_id:'https://chatgpt.com/oauth/client.json',resource:origin+'/mcp',refresh_token:grant.refresh_token}
   const refreshed=(await send('/oauth/mcp/token',{method:'POST',form:refreshForm})).data

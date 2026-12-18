@@ -26,9 +26,9 @@ export function MemoriesPage() {
   return <MemoryShell search={query} onSearch={setQuery}>
     <MemoryIntro memories={memories} loading={loading || (!!error && !memories.length)} onCreate={() => setCreating(true)} />
     {error && <div className="memories-error" role="alert">{error}<button className="memory-text-button" onClick={() => setReload(value => value + 1)}>重新加载</button></div>}
-    <div className="memories-columns"><section className="memories-timeline" aria-label="按年份排列的旅行回忆">
+    <div className="memories-columns"><MemorySidebar memories={memories} loading={loading} error={!!error && !memories.length} /><section className="memories-timeline" aria-label="按年份排列的旅行回忆">
       {loading ? <p className="memory-empty" role="status">正在翻开你的旅行回忆…</p> : grouped.length ? grouped.map(([year, entries]) => <section className="memory-year" key={year} aria-label={`${year}年的旅行回忆`}><h2>{year}</h2><div>{entries.map(memory => <MemoryCard key={memory.id} memory={memory} busy={busyFavorite} onFavorite={favorite} />)}</div></section>) : <div className="memory-empty"><MemoryGlyph kind="photo" /><h2>{query ? '还没有找到这段回忆' : '把走过的远方，留在这里'}</h2><p>{query ? '试试城市、国家或回忆里的关键词。' : '一张照片，几句话，把值得回头看的瞬间慢慢收好。'}</p>{!query && <button className="memory-secondary-button" onClick={() => setCreating(true)}>记录第一段回忆</button>}</div>}
-    </section><MemorySidebar memories={memories} loading={loading} error={!!error && !memories.length} /></div>
+    </section></div>
     <MemoryEditor open={creating} onSave={create} onClose={() => setCreating(false)} />
   </MemoryShell>
 }

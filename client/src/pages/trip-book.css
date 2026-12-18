@@ -191,3 +191,5 @@
 .trip-guide-card{display:flex;gap:12px;width:100%;padding:4px;border:0;background:#fffdf4;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .trip-guide-card>img{width:25%;max-width:100px;aspect-ratio:4/3;object-fit:cover}
 .trip-guide-caption{display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.trip-book__toolbar .trip-return-arrow{font:inherit;color:inherit}
+.trip-book__toolbar .trip-return-arrow::before{content:"〈 "}

@@ -18,3 +18,5 @@
 .note-poll-title{display:grid;gap:5px;margin-bottom:10px;color:#6b819e;font:12px var(--zh-serif)}
 .post-detail-poll h3{overflow-wrap:anywhere}
 .note-destination select{display:block;width:100%;margin-top:5px;padding:6px 12px;border:1px solid #a3b3cf55;border-radius:14px;background:#fffdf973;color:inherit;font:inherit}
+
+.note-composer .note-ai-drafts { margin: 0 0 14px; max-width: 24rem; }

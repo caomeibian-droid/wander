@@ -34,3 +34,4 @@
 .memory-box-paper-tools button{border:0;border-bottom:1px solid #a9bcc555;padding:2px 5px;background:transparent;color:#748b9d;font:11px/1.5 var(--zh-serif),serif;cursor:pointer}
 .memory-box-paper-tools button:hover{color:#46647c}
 .memory-box-save-error{position:absolute;bottom:12%;left:10%;font-size:12px;color:#9b786b;z-index:4}
+.memory-box-edit-hint{position:absolute;z-index:3;right:34%;bottom:calc(5% + 47px);margin:0;font-size:12px;color:#617c94;pointer-events:none}

@@ -1,0 +1,1 @@
+ALTER TABLE community_comments ADD COLUMN owner_read BOOLEAN NOT NULL DEFAULT FALSE;

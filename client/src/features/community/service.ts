@@ -8,6 +8,16 @@ const path = (id: string) => `${base}/${encodeURIComponent(id)}`
 const comments = (id: string) => `${path(id)}/comments`
 export const mediaUrl = (url: string) => `${BASE}${url}`
 
+export interface AiDraft {
+  id: string
+  aiName: string
+  document: {
+    title: string; body: string; destination: string | null; category: CommunityCategory
+    poll: { title: string | null; options: { label: string }[] } | null
+  }
+}
+export function loadAiDrafts() { return request<AiDraft[]>('/community/drafts') }
+
 export async function savePost(draft: NoteDraft, existing?: CommunityPost) {
   const form = new FormData()
   const media = []
@@ -25,7 +35,9 @@ export async function savePost(draft: NoteDraft, existing?: CommunityPost) {
     poll: draft.poll ? { title: draft.pollTitle, options: draft.poll } : null,
   }
   form.append('post', new Blob([JSON.stringify(post)], { type: 'application/json' }))
-  return request<CommunityPost>(existing ? path(existing.id) : base, { method: existing ? 'PATCH' : 'POST', body: form })
+  const destination = existing ? path(existing.id) : draft.aiDraftId
+    ? `/community/drafts/${encodeURIComponent(draft.aiDraftId)}/publish` : base
+  return request<CommunityPost>(destination, { method: existing ? 'PATCH' : 'POST', body: form })
 }
 
 function relation<T>(url: string, active: boolean) {
@@ -39,6 +51,7 @@ export const community = {
     if (keyword) query.set('keyword', keyword)
     return request<Page<PostSummary>>(`${base}?${query}`, { signal })
   },
+  mine: (keyword: string, page: number, signal: AbortSignal) => request<Page<PostSummary>>(`/community/me/posts?${new URLSearchParams({keyword,page:String(page)})}`, { signal }),
   bookmarks: (page: number, signal: AbortSignal) => request<Page<PostSummary>>(`/community/bookmarks?page=${page}&pageSize=20`, { signal }),
   get: (id: string, signal?: AbortSignal) => request<CommunityPost>(path(id), { signal }),
   delete: (id: string) => request<null>(path(id), { method: 'DELETE' }),

@@ -5,6 +5,8 @@ import com.wander.dto.CommunityData.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 public class CollaborationController {
@@ -30,20 +32,13 @@ public class CollaborationController {
         connections.revoke(user(auth),null);
         return ApiResponse.ok(null);
     }
-    @GetMapping("/api/trips/{id}/linked-memory")
-    ApiResponse<McpCollaboration.MemoryLink> memory(Authentication auth,@PathVariable Long id) {
-        return ApiResponse.ok(collaboration.linked(user(auth),id));
-    }
-    @PutMapping("/api/trips/{id}/linked-memory")
-    ApiResponse<McpCollaboration.MemoryLink> link(Authentication auth,@PathVariable Long id,@RequestBody McpCollaboration.LinkInput input) {
-        return ApiResponse.ok(collaboration.link(user(auth),id,input));
-    }
     @GetMapping("/api/community/drafts")
     ApiResponse<List<McpCollaboration.Draft>> drafts(Authentication auth) {
         return ApiResponse.ok(collaboration.drafts(user(auth)));
     }
-    @PostMapping("/api/community/drafts/{id}/publish")
-    ApiResponse<PostDetail> publish(Authentication auth,@PathVariable String id,@RequestBody PostInput input) {
-        return ApiResponse.ok(collaboration.publishDraft(user(auth),id,input));
+    @PostMapping(value="/api/community/drafts/{id}/publish",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    ApiResponse<PostDetail> publish(Authentication auth,@PathVariable String id,@RequestPart("post") PostInput input,
+        @RequestPart(value="files",required=false) List<MultipartFile> files) {
+        return ApiResponse.ok(collaboration.publishDraft(user(auth),id,input,files==null?List.of():files));
     }
 }

@@ -102,3 +102,5 @@
 /* Decorative envelope overlays the corner without adding to book height. */
 .memory-detail-envelope{width:min(280px,62%);height:auto;aspect-ratio:10/11;left:14px;bottom:8px}
 @media(max-width:650px){.memory-detail-envelope{width:min(250px,70%);height:auto;aspect-ratio:10/11;left:10px;bottom:6px}.memory-detail-writing{padding-bottom:12px}}
+
+@media(min-width:769px){.memories-columns>.memory-sidebar{grid-column:2;grid-row:1}.memories-columns>.memories-timeline{grid-column:1;grid-row:1}}

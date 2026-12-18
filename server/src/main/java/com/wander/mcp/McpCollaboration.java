@@ -10,11 +10,11 @@ import com.wander.entity.Trip;
 import com.wander.exception.ApiException;
 import com.wander.service.*;
 import jakarta.validation.Validator;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.*;
 
 @Service
@@ -22,16 +22,16 @@ public class McpCollaboration {
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final PlanService plans;
+    private final TripService trips;
     private final MemoryService memories;
     private final MemoryContentService content;
     private final CommunityService community;
-    private final TripAccessService trips;
     private final Validator validator;
 
-    public McpCollaboration(JdbcTemplate db,ObjectMapper json,PlanService plans,MemoryService memories,
-        MemoryContentService content,CommunityService community,TripAccessService trips,Validator validator) {
-        this.db=db; this.json=json; this.plans=plans; this.memories=memories; this.content=content;
-        this.community=community; this.trips=trips; this.validator=validator;
+    public McpCollaboration(JdbcTemplate db,ObjectMapper json,PlanService plans,TripService trips,MemoryService memories,
+        MemoryContentService content,CommunityService community,Validator validator) {
+        this.db=db; this.json=json; this.plans=plans; this.trips=trips; this.memories=memories; this.content=content;
+        this.community=community; this.validator=validator;
     }
 
     Object list(Long user,JsonNode input) {
@@ -55,29 +55,57 @@ public class McpCollaboration {
         return ids.get(0);
     }
 
-    Long noteTrip(Long user,JsonNode input) {
-        String request=input.path("requestId").asText();
-        int split=request.indexOf(':');
-        if (split>0) {
-            try { return Long.valueOf(request.substring(0,split)); }
-            catch (NumberFormatException invalid) { throw bad("请使用 get_trip_memory 返回的便签请求前缀。"); }
-        }
-        var ids=db.queryForList("""
-            SELECT m.trip_id FROM travel_memories m JOIN trips t ON t.id=m.trip_id
-            WHERE m.user_id=? AND t.user_id=? AND t.mode='AI' LIMIT 2
-            """,Long.class,user,user);
-        if (ids.size()!=1) throw bad("请使用 get_trip_memory 返回的便签请求前缀。");
-        return ids.get(0);
+    Object run(Long user,Trip trip,String tool,JsonNode input,String name) throws Exception {
+        if (tool.equals("create_community_post_draft")) return draft(user,trip,input,name);
+        if (tool.equals("update_trip_details")) return updateTripDetails(user,trip.getId(),input);
+        return editPlan(user,trip.getId(),tool,input);
     }
 
-    Object run(Long user,Trip trip,String tool,JsonNode input,String name) throws Exception {
+    private Object updateTripDetails(Long user,Long tripId,JsonNode input) {
+        String[] fields={"title","destination","country","startDate","endDate"};
+        ObjectNode patch=json.createObjectNode();
+        for (String field:fields) {
+            if (!input.has(field)) continue;
+            String value=input.get(field).textValue().trim();
+            if ((field.equals("title") || field.equals("destination")) && value.length()>200) {
+                throw bad("旅行标题和目的地最多 200 个字符。");
+            }
+            if (field.equals("country") && value.isEmpty()) patch.putNull(field);
+            else patch.put(field,value);
+        }
+        if (patch.isEmpty()) throw bad("请提供至少一个要更新的旅行字段。");
+        Trip updated=trips.update(user,tripId,patch);
+        return new TripDetails(updated.getId(),updated.getTitle(),updated.getDestination(),updated.getCountry(),
+            updated.getStartDate().toString(),updated.getEndDate().toString());
+    }
+
+    private record TripDetails(long tripId,String title,String destination,String country,String startDate,String endDate) {}
+
+    Object memory(Long user,String tool,JsonNode input) throws Exception {
+        if (tool.equals("list_memories")) return listMemories(user,input);
+        String id=input.get("memoryId").asText();
+        if (!id.matches("[0-9a-fA-F-]{36}")) throw missing();
         return switch(tool) {
-            case "get_trip_memory" -> readMemory(user,trip.getId());
-            case "add_memory_note" -> addNote(user,trip.getId(),input);
-            case "add_memory_keepsake" -> addKeepsake(user,trip.getId(),input);
-            case "create_community_post_draft" -> draft(user,trip,input,name);
-            default -> editPlan(user,trip.getId(),tool,input);
+            case "get_memory" -> readMemory(user,id);
+            case "add_memory_note" -> addNote(user,id,input);
+            case "add_memory_keepsake" -> addKeepsake(user,id,input);
+            default -> throw bad("未知回忆操作。");
         };
+    }
+
+    private record MemorySummary(String memoryId,String title,String destination,String startDate,String endDate) {}
+    private Object listMemories(Long user,JsonNode input) {
+        int limit=(int)Math.min(50,input.path("limit").asLong(20));
+        long offset=input.path("offset").asLong(0);
+        var rows=db.query("""
+            SELECT id,title,destination,start_date,end_date FROM travel_memories WHERE user_id=?
+            ORDER BY start_date DESC,created_at DESC,id DESC LIMIT ? OFFSET ?
+            """,(rs,n)->new MemorySummary(rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5)),
+            user,limit+1,offset);
+        var output=new LinkedHashMap<String,Object>();
+        output.put("memories",rows.subList(0,Math.min(rows.size(),limit)));
+        if (rows.size()>limit) output.put("nextOffset",offset+limit);
+        return output;
     }
 
     private Object editPlan(Long user,long trip,String tool,JsonNode input) throws Exception {
@@ -93,6 +121,14 @@ public class McpCollaboration {
             int next=days.stream().mapToInt(Day::number).max().orElse(0)+1;
             created=UUID.randomUUID().toString();
             days.add(new Day(next,optional(input,"title",""),optional(input,"notes",""),List.of(),List.of(),created));
+        } else if (tool.equals("delete_trip_day")) {
+            int index=indexOf(days.stream().map(Day::id).toList(),input.get("dayId").asText());
+            if (days.size()<=1) throw bad("行程至少要保留一天。");
+            days.remove(index);
+            for (int i=index;i<days.size();i++) {
+                Day day=days.get(i);
+                days.set(i,new Day(i+1,day.title(),day.notes(),day.messages(),day.items(),day.id()));
+            }
         } else if (tool.equals("update_trip_day") || tool.endsWith("itinerary_item")) {
             int index=indexOf(days.stream().map(Day::id).toList(),input.path("dayId").asText());
             Day day=days.get(index);
@@ -141,41 +177,7 @@ public class McpCollaboration {
         return created==null?Map.of("version",version):Map.of("version",version,tool.equals("add_trip_day")?"dayId":"itemId",created);
     }
 
-    public record MemoryLink(String memoryId,String title) {}
-    public record LinkInput(String memoryId) {}
-    public MemoryLink linked(Long user,long trip) {
-        var current=trips.read(user,trip);
-        if (current.getMode()!=Trip.Mode.AI || !user.equals(current.getUserId())) throw missing();
-        return linkRow(user,trip);
-    }
-    private MemoryLink linkRow(Long user,long trip) {
-        return db.query("SELECT id,title FROM travel_memories WHERE user_id=? AND trip_id=?",
-            (rs,n)->new MemoryLink(rs.getString(1),rs.getString(2)),user,trip).stream().findFirst().orElse(null);
-    }
-    @Transactional
-    public MemoryLink link(Long user,long trip,LinkInput input) {
-        if (trips.requireOwner(user,trip).getMode()!=Trip.Mode.AI) throw missing();
-        if (input.memoryId()!=null) {
-            var linked=db.query("SELECT trip_id FROM travel_memories WHERE id=? AND user_id=? FOR UPDATE",
-                (rs,n)->Optional.ofNullable(rs.getObject(1,Long.class)),input.memoryId(),user);
-            if (linked.isEmpty()) throw missing();
-            if (linked.get(0).filter(id->id!=trip).isPresent()) throw new ApiException(HttpStatus.CONFLICT,"该回忆已关联另一趟旅行。");
-        }
-        db.update("UPDATE travel_memories SET trip_id=NULL WHERE user_id=? AND trip_id=?",user,trip);
-        if (input.memoryId()!=null) {
-            try { db.update("UPDATE travel_memories SET trip_id=? WHERE id=? AND user_id=?",trip,input.memoryId(),user); }
-            catch (DuplicateKeyException ex) { throw new ApiException(HttpStatus.CONFLICT,"关联已更新，请重试。"); }
-        }
-        return linkRow(user,trip);
-    }
-
-    private String memoryId(Long user,long trip) {
-        var linked=linkRow(user,trip);
-        if (linked==null) throw missing();
-        return linked.memoryId();
-    }
-    private Object readMemory(Long user,long trip) throws Exception {
-        String id=memoryId(user,trip);
+    private Object readMemory(Long user,String id) throws Exception {
         var entry=memories.get(user,id);
         var box=content.keepsakes(user,id);
         var collage=content.collage(user,id);
@@ -185,13 +187,12 @@ public class McpCollaboration {
             if (Set.of("note","handwrittenText","photo").contains(kind))
                 notes.add(Map.of("type",kind,"text",element.path("text").asText()));
         }
-        return Map.ofEntries(Map.entry("title",entry.title()),Map.entry("destination",entry.destination()),
+        return Map.ofEntries(Map.entry("memoryId",id),Map.entry("title",entry.title()),Map.entry("destination",entry.destination()),
             Map.entry("story",entry.story()),Map.entry("reflection",entry.reflection()),
             Map.entry("favoriteCaption",entry.favoriteCaption()),Map.entry("keepsakes",box.items()),
-            Map.entry("keepsakesVersion",box.version()),Map.entry("collageText",notes),Map.entry("noteRequestPrefix",trip+":"));
+            Map.entry("keepsakesVersion",box.version()),Map.entry("collageText",notes));
     }
-    private Object addKeepsake(Long user,long trip,JsonNode input) throws Exception {
-        String id=memoryId(user,trip);
+    private Object addKeepsake(Long user,String id,JsonNode input) throws Exception {
         var current=content.keepsakes(user,id);
         var items=new ArrayList<>(current.items());
         items.add(input.get("text").asText());
@@ -199,8 +200,8 @@ public class McpCollaboration {
             MemoryContentInput.keepsakes(json.valueToTree(items)));
     }
     private record NoteResult(String noteId,long version) {}
-    private Object addNote(Long user,long trip,JsonNode input) throws Exception {
-        String id=memoryId(user,trip);
+    private Object addNote(Long user,String id,JsonNode input) throws Exception {
+        content.checkOwner(user,id);
         String request=input.get("requestId").asText();
         String text=input.get("text").asText().strip();
         if (!request.matches("[A-Za-z0-9:_-]{1,160}") || text.isEmpty()) throw bad("便签文字或请求编号无效。");
@@ -250,15 +251,21 @@ public class McpCollaboration {
     }
     public record Draft(String id,String aiName,JsonNode document) {}
     public List<Draft> drafts(Long user) {
-        return db.query("SELECT id,ai_name,document FROM community_drafts WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 100",
+        return db.query("""
+            SELECT id,ai_name,document FROM community_drafts WHERE user_id=?
+            AND JSON_CONTAINS_PATH(document,'one','$.publishedPostId')=0
+            ORDER BY created_at DESC,id DESC LIMIT 100
+            """,
             (rs,n)->new Draft(rs.getString(1),rs.getString(2),readDocument(rs.getString(3))),user);
     }
     @Transactional
-    public PostDetail publishDraft(Long user,String id,PostInput edited) {
-        if (db.queryForList("SELECT id FROM community_drafts WHERE id=? AND user_id=? FOR UPDATE",id,user).isEmpty()) throw missing();
-        var post=community.create(user,edited,List.of());
+    public PostDetail publishDraft(Long user,String id,PostInput edited,List<MultipartFile> files) {
+        if (db.queryForList("SELECT id FROM community_drafts WHERE id=? AND user_id=? AND JSON_CONTAINS_PATH(document,'one','$.publishedPostId')=0 FOR UPDATE",id,user).isEmpty()) throw missing();
+        var post=community.create(user,edited,files);
         db.update("UPDATE community_posts SET ai_assisted=TRUE WHERE id=?",post.summary().id());
-        db.update("DELETE FROM community_drafts WHERE id=? AND user_id=?",id,user);
+        db.update("""
+            UPDATE community_drafts SET document=JSON_SET(document,'$.publishedPostId',?) WHERE id=? AND user_id=?
+            """,post.summary().id(),id,user);
         return post;
     }
     private JsonNode readDocument(String document) {

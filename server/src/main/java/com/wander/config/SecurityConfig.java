@@ -36,7 +36,7 @@ public class SecurityConfig {
               }
               return cfg;
           }))
-          .authorizeHttpRequests(a->a.requestMatchers("/mcp","/.well-known/oauth-protected-resource/mcp","/.well-known/oauth-authorization-server","/oauth/mcp/authorize","/oauth/mcp/token").permitAll().requestMatchers(HttpMethod.POST,"/api/auth/register","/api/auth/login").permitAll().requestMatchers(HttpMethod.GET,"/api/auth/oauth/*/start","/api/auth/oauth/*/callback").permitAll().requestMatchers(HttpMethod.POST,"/api/internal/trips/*/comments").permitAll().requestMatchers(HttpMethod.GET, "/api/community/posts", "/api/community/posts/*",
+          .authorizeHttpRequests(a->a.requestMatchers("/mcp","/.well-known/oauth-protected-resource/mcp","/.well-known/oauth-authorization-server","/oauth/mcp/authorize","/oauth/mcp/token").permitAll().requestMatchers(HttpMethod.POST,"/api/auth/register","/api/auth/login").permitAll().requestMatchers("/api/auth/oauth/**").denyAll().requestMatchers(HttpMethod.POST,"/api/internal/trips/*/comments").permitAll().requestMatchers(HttpMethod.GET, "/api/community/posts", "/api/community/posts/*",
               "/api/community/posts/*/comments", "/api/community/posts/*/media/*", "/api/profile/avatars/*").permitAll()
           .anyRequest().authenticated())
           .exceptionHandling(e->e.authenticationEntryPoint((req,res,ex)->{res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);res.setContentType("application/json");res.getWriter().write("{\"success\":false,\"data\":null,\"error\":\"Unauthorized\"}");}))

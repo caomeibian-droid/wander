@@ -3,6 +3,12 @@ import './memory-box.css'
 import { useAuth } from '../../store/auth'
 import { memoryContent, type SavedKeepsakes } from './contentService'
 type Phase = 'closed' | 'opening' | 'open' | 'closing'
+const starterKeepsakes = [
+ '下雪的时候买到了一杯特别难喝的咖啡。',
+ '酒店镜子会半夜唱歌。',
+ '下次来一定要…',
+]
+const emptyKeepsakes: string[] = []
 const developerExamples = new Set([
  '下雪的时候买到了一杯特别难喝的咖啡。',
  '在地铁坐反了两站。',
@@ -31,7 +37,8 @@ export function MemoryBox({memoryId}:{memoryId:string}) {
  const userId=useAuth(state=>state.user?.id)
  const storageKey=`wander-memory-box:${userId}:${memoryId}`
  const [saved,setSaved]=useState<SavedKeepsakes|null>(null),[busy,setBusy]=useState(false)
- const items=saved?.items||[]
+ const showingExamples=saved?.etag==='"0"'&&!saved.items.length
+ const items=showingExamples?starterKeepsakes:saved?.items??emptyKeepsakes
  const lifetime=useRef<AbortController|null>(null),pending=useRef(false),importAsked=useRef(false)
  const [selected,setSelected]=useState<number|null>(null),[editingIndex,setEditingIndex]=useState<number|null>(null)
  const [composing,setComposing]=useState(false),[draft,setDraft]=useState(''),[saveError,setSaveError]=useState('')
@@ -110,8 +117,9 @@ export function MemoryBox({memoryId}:{memoryId:string}) {
  return <div ref={root} className={`memory-box memory-box--${phase}`}>
   {phase!=='closed'&&<div className="memory-box-blank" onClick={close} aria-hidden="true" />}
   <section className={`memory-box-scraps${shown?' is-shown':''}`} aria-label="收藏的小事" aria-hidden={!shown}>
-   {items.map((text,index)=><div key={index} className={`memory-box-paper memory-box-paper--${index}${selected===index&&phase==='open'?' is-selected':''}`} tabIndex={shown?0:-1} role="group" aria-label={`收藏的小事：${text}`} onClick={()=>{if(phase==='open')setSelected(index)}} onKeyDown={event=>{if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setSelected(index)}}} style={{transitionDelay:`${shown?index*110:(items.length-1-index)*90}ms`}}><span aria-hidden="true">♡</span>{text}{selected===index&&phase==='open'&&<div className="memory-box-paper-tools"><button type="button" disabled={busy||!saved} onClick={event=>{event.stopPropagation();editItem(index)}}>编辑</button><button type="button" disabled={busy||!saved} onClick={event=>{event.stopPropagation();deleteItem(index)}}>删除</button></div>}</div>)}
+   {items.map((text,index)=><div key={index} className={`memory-box-paper memory-box-paper--${index}${selected===index&&phase==='open'?' is-selected':''}`} tabIndex={shown?0:-1} role="group" aria-label={`收藏的小事：${text}`} onClick={()=>{if(phase==='open')setSelected(index)}} onKeyDown={event=>{if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setSelected(index)}}} style={{transitionDelay:`${shown?index*110:(items.length-1-index)*90}ms`}}><span aria-hidden="true">♡</span>{showingExamples?'例：':''}{text}{selected===index&&phase==='open'&&<div className="memory-box-paper-tools"><button type="button" disabled={busy||!saved} onClick={event=>{event.stopPropagation();editItem(index)}}>编辑</button><button type="button" disabled={busy||!saved} onClick={event=>{event.stopPropagation();deleteItem(index)}}>删除</button></div>}</div>)}
   </section>
+  {phase==='open'&&saved&&items.length>0&&<p className="memory-box-edit-hint">点击便签可编辑</p>}
   {phase==='open'&&<div className="memory-box-actions"><button onClick={()=>{setSaveError('');setEditingIndex(null);setDraft('');setSelected(null);setComposing(true)}} disabled={busy||!saved||items.length>=5||composing}>＋ 留下一件小事</button><small>{items.length}/5</small></div>}
   {phase==='open'&&composing&&<form className="memory-box-compose" onSubmit={event=>{event.preventDefault();add()}}><textarea autoFocus readOnly={busy} aria-label="收藏的小事，最多160字" placeholder="记下一件想珍藏的小事…" value={draft} onChange={event=>setDraft(Array.from(event.target.value).slice(0,160).join(''))} /><button type="submit" disabled={busy||!saved||!draft.trim()||(editingIndex===null&&items.length>=5)}>{editingIndex===null?'收进信封':'保存修改'}</button><button type="button" disabled={busy} onClick={()=>{setComposing(false);setEditingIndex(null);setSaveError('')}}>取消</button>{saveError&&<p role="alert">{saveError}</p>}</form>}
   {!composing&&saveError&&<p className="memory-box-save-error" role="alert">{saveError}</p>}

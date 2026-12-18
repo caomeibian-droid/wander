@@ -12,4 +12,5 @@ import { CommunityPage } from './pages/CommunityPage'
 import { Protected } from './components/Protected'
 import { ChatGptConsent } from './features/trip-mcp/ChatGptConnection'
 import './styles.css'
+import './mobile.css'
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><BrowserRouter><Routes><Route path="/mcp/authorize" element={<ChatGptConsent />} /><Route element={<Layout />}><Route path="/" element={<HomePage />} /><Route path="/login" element={<AuthPage mode="login" />} /><Route path="/register" element={<AuthPage mode="register" />} /><Route path="/trips" element={<Protected><TripsPage /></Protected>} /><Route path="/trips/:id" element={<Protected><TripDetailPage /></Protected>} /><Route path="/community" element={<CommunityPage />} /><Route path="/explore" element={<Navigate to="/community" replace />} /><Route path="/memories" element={<Protected><MemoriesPage /></Protected>} /><Route path="/memories/:id" element={<Protected><MemoryDetailPage /></Protected>} /><Route path="*" element={<Navigate to="/" replace />} /></Route></Routes></BrowserRouter></React.StrictMode>)

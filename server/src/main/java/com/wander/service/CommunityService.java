@@ -39,9 +39,15 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public Page<PostSummary> posts(long viewer, Category category, String keyword, int page, int size) {
+        return posts(viewer, category, keyword, page, size, false);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostSummary> posts(long viewer, Category category, String keyword, int page, int size, boolean mine) {
         long offset = offset(page, size);
         var params = new HashMap<String, Object>();
-        String where = " WHERE 1=1";
+        String where = mine ? " WHERE p.author_id=:owner" : " WHERE 1=1";
+        if (mine) params.put("owner", viewer);
         if (category != null) {
             where += " AND p.category=:category";
             params.put("category", category.name());

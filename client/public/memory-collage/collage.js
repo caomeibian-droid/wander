@@ -36,7 +36,7 @@ function apply(e){const el=document.querySelector(`[data-id="${CSS.escape(e.id)}
 function selection(id){if(id&&adjustingBackground){adjustingBackground=false;renderBackground();}selected=id;for(const node of $('items').children){const active=node.dataset.id===id&&editing;node.classList.toggle('selected',active);node.setAttribute('aria-selected',String(active));}tools();}
 function tools(){
  const item=page.elements.find(e=>e.id===selected);
- $('canvas-toolbar').hidden=!editing||!item;$('tools').hidden=!editing||!item;if(!item)return;
+ $('canvas-toolbar').hidden=!editing;$('tools').hidden=!editing||!item;if(!item)return;
  $('rotation').min=item.type==='handwrittenText'?-8:item.type==='photo'?-10:-30;$('rotation').max=item.type==='handwrittenText'?8:item.type==='photo'?10:30;$('rotation').value=item.rotation;$('angle').textContent=`${Number(item.rotation).toFixed(1)}°`;
  $('replace').hidden=item.type!=='photo';$('handwriting-font-label').hidden=item.type!=='handwrittenText';$('handwriting-font').value=item.fontFamily||'chenyuluoyan';
  let edit=$('edit-note');if(!edit){edit=document.createElement('button');edit.id='edit-note';edit.textContent='修改文字';edit.onclick=()=>{const input=document.querySelector('.piece.selected textarea');if(input)input.blur();else{const item=page.elements.find(e=>e.id===selected);if(item?.type==='handwrittenText')editHandwriting(selected);else editNote(selected);};};$('tools').insertBefore(edit,$('delete'));}edit.hidden=item.type==='photo';

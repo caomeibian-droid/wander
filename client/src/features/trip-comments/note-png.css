@@ -48,3 +48,20 @@
 .note-middle-source img{position:absolute;left:0;top:-54.6875cqw;width:100%;height:auto;max-width:none;pointer-events:none;user-select:none}
 .note-png-editor textarea{box-sizing:border-box}
 .trip-notes-layer .note-png-editor textarea{padding-left:0;text-indent:calc(16cqw)}
+/* Keep the controls inside the paper's flat area and above the peel target. */
+.trip-notes-layer .note-png .note-png-actions,
+.trip-notes-layer .note-png .note-png-editor-actions {
+  left: 27%;
+  right: 17%;
+  gap: 0 8px;
+  z-index: 2;
+}
+.trip-notes-layer .note-png :is(.note-png-actions,.note-png-editor-actions) button {
+  color: #536e86;
+  padding: 3px 2px;
+  min-height: 24px;
+}
+.trip-notes-layer .note-png .note-sheet--short :is(.note-png-actions,.note-png-editor-actions) {
+  top: 44cqw;
+}
+.trip-notes-layer .note-png .note-png-actions button { flex: 0 0 auto; }

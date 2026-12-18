@@ -4,12 +4,12 @@ export type NoteMedia = { id: string; file: Blob } | Media
 export interface DraftOption { id?: string; label: string }
 export interface NoteDraft {
   title: string; body: string; category: CommunityCategory; destination: string
-  media: NoteMedia[]; poll: DraftOption[] | null; pollTitle: string
+  media: NoteMedia[]; poll: DraftOption[] | null; pollTitle: string; aiDraftId?: string
 }
 interface LegacyDraft {
   title?: string; body?: string; category?: CommunityCategory; destination?: string
   media?: { id: string; kind?: string; file?: Blob }[]
-  poll?: (string | DraftOption)[] | null; pollTitle?: string
+  poll?: (string | DraftOption)[] | null; pollTitle?: string; aiDraftId?: string
 }
 
 function openDatabase() {

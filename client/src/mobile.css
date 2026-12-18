@@ -1,0 +1,222 @@
+@media (max-width: 768px) {
+  .kooboo-home .site-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .kooboo-home .site-head .brand { margin: 0; }
+  .kooboo-home .head-actions { grid-column: 2; grid-row: 1; gap: 6px; }
+  .kooboo-home .head-actions .head-search { display: none; }
+  .kooboo-home .head-actions button { min-width: 44px; min-height: 44px; }
+  .kooboo-home .site-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+    gap: 0;
+    margin: 0;
+  }
+  .kooboo-home .site-nav a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 6px 5px 14px;
+    font-size: clamp(15px, 3.8vw, 18px);
+    white-space: nowrap;
+  }
+  .kooboo-home .site-nav a.is-active::after { width: min(45px, 90%); }
+  .trips-journal:not(.community-journal,.memories-journal) .head-actions,
+  .memories-journal:has(.memories-intro) .head-actions { display: contents; }
+  .trips-journal:not(.community-journal,.memories-journal) .site-head,
+  .memories-journal:has(.memories-intro) .site-head { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 6px; }
+  .trips-journal:not(.community-journal,.memories-journal) .head-actions .head-search,
+  .memories-journal:has(.memories-intro) .head-actions .head-search {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    min-height: 44px;
+  }
+  .trips-journal .head-search input { width: 100%; }
+  .trips-journal .head-actions > .icon-btn { grid-column: 2; grid-row: 1; }
+  .trips-journal .head-actions > .wander-account-button { grid-column: 3; grid-row: 1; }
+  .kooboo-home:is(.trip-book,.trips-journal) .wb-canvas { padding: 8px 6px 24px; }
+  .kooboo-home:is(.trip-book,.trips-journal) .wb-sheet {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 10px 20px;
+  }
+
+  .trip-book__toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin: 12px 0 14px;
+  }
+  .trip-book__toolbar > a {
+    display: block;
+    min-height: 44px;
+    padding-block: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .trip-book__toolbar > div { gap: 8px; }
+  .trip-book__toolbar > div > button { min-height: 44px; padding: 8px 13px; font-size: 13px; }
+  .trip-book__toolbar > div > .trip-delete-action {
+    order: 1;
+    margin-inline-start: auto;
+    color: #946979;
+    border-color: transparent;
+    background: transparent;
+  }
+  .trip-book .open-book { grid-template-columns: minmax(0, 1fr); border-radius: 22px; }
+  .trip-book .open-book::after { display: none; }
+  .trip-book .book-left,
+  .trip-book .book-right { padding: clamp(14px, 4vw, 28px); }
+  .trip-book .book-left { border-radius: 22px 22px 0 0; }
+  .trip-book .journal-postmark { right: 12px; width: 82px; }
+  .trip-book .book-right { border-top: 1px dashed #b8cadd80; }
+  .trip-book .book-photo { width: min(90%, 370px); max-width: none; margin: 7px auto 20px; transform: rotate(-2deg); }
+  .trip-book .book-photo img { aspect-ratio: 1.35; object-fit: cover; }
+  .trip-book .book-destination,
+  .trip-book .book-facts { min-width: 0; overflow-wrap: anywhere; }
+  .trip-book .book-facts { width: 100%; }
+  .trip-book .book-facts > div { flex-wrap: wrap; margin-inline: 0; }
+  .trip-book .book-tabs { margin: 0 0 16px; }
+  .trip-book .book-tabs button { flex: 1; min-height: 44px; padding-inline: 10px; }
+  .trip-book .book-right-content { display: block; min-width: 0; }
+  .trip-book .book-timeline { max-height: none; overflow: visible; }
+  .trip-book :is(.book-section-heading,.book-checklist-heading) { flex-wrap: wrap; gap: 8px; }
+  .trip-book .book-add-check { flex: 1 1 190px; min-width: 0; }
+  .trip-book :is(.book-check label,.day-free-item) { min-width: 0; overflow-wrap: anywhere; }
+  .trip-book :is(.book-add-day,.book-remove-day,.book-add-check button,.book-check > button,.day-item-actions button) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .trip-book .book-budget-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .trip-book .book-budget-category { white-space: normal; overflow-wrap: anywhere; }
+  .trip-book .book-budget-category input { min-width: 0; height: 44px; font-size: 16px !important; }
+  .trip-book input:not([type=checkbox]):not([type=range]),
+  .trip-book textarea { min-width: 0; max-width: 100%; font-size: 16px; }
+  .trip-book .book-progress input { min-height: 32px; }
+
+  .trips-journal__hero { margin-inline: 0; }
+  .trips-journal__hero-copy { min-width: 0; }
+  .trips-journal__title-paper { max-width: 100%; gap: 12px; padding-inline: 14px; font-size: clamp(28px, 8vw, 40px); }
+  .trips-journal__hero-copy p { white-space: normal; overflow-wrap: anywhere; }
+  .trips-journal__collection { padding-inline: 12px; }
+  .trips-journal__filters { flex-wrap: wrap; }
+  .trips-journal__grid { max-width: none; }
+
+  .memories-journal .memories-intro__overview,
+  .memories-journal .memories-columns,
+  .memories-journal .memory-detail-book { grid-template-columns: minmax(0, 1fr); }
+  .memories-journal .memory-detail-book {
+    background-image: var(--memory-grain), linear-gradient(#faf8f1,#faf8f1);
+  }
+  .memories-intro .memories-intro__photos {
+    position: relative;
+    inset: auto;
+    width: min(72%, 260px);
+    margin: 4px 12px 0 auto;
+  }
+  .memories-intro__photos figcaption { white-space: normal; overflow-wrap: anywhere; }
+  .memories-intro > .memories-toolbar { margin-top: 15px; }
+  .memories-intro__counts { max-width: 100%; flex-wrap: wrap; white-space: normal; }
+  .memories-journal :is(.memories-toolbar,.memory-detail-toolbar,.memory-detail-toolbar > div) { flex-wrap: wrap; gap: 8px; }
+  .memories-journal :is(.memory-primary-button,.memory-secondary-button,.memory-text-button) { min-height: 44px; }
+  .memories-journal .memories-timeline { padding-left: 16px; }
+  .memories-journal .memory-year > h2::before { left: -24px; }
+  .memories-journal .memory-card__link {
+    grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+  .memories-journal .memory-card__facts { overflow-wrap: anywhere; }
+  .memories-journal .memory-detail-left { min-width: 0; padding-inline: clamp(14px, 5vw, 28px); }
+  .memories-journal .memory-detail-writing { min-width: 0; padding-inline: 8px; }
+  .memories-journal .memory-detail-location,
+  .memories-journal .memory-detail-facts dd { overflow-wrap: anywhere; white-space: normal; }
+  .memory-detail-writing .memory-collage-frame { display: block; width: 100%; max-width: 100%; }
+  .memory-box .memory-detail-envelope { min-width: 92px; right: 0; }
+  .memory-box .memory-box-actions button { min-height: 44px; }
+
+  .community-toolbar { gap: 12px; margin-bottom: 20px; }
+  .community-toolbar .community-categories { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .community-toolbar .community-categories button { min-width: 0; min-height: 44px; padding: 6px 2px; white-space: nowrap; }
+  .community-toolbar .community-categories button span { margin-right: 3px; }
+  .community-toolbar .community-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 5px;
+    min-width: 0;
+  }
+  .community-toolbar .community-search { min-width: 0; max-width: none; min-height: 44px; padding-inline: 8px; }
+  .community-toolbar .community-search input { width: 100%; font-size: 16px; }
+  .community-toolbar .community-tools button { min-height: 44px; padding-inline: 7px; white-space: nowrap; }
+  .community-wall .community-masonry { max-width: none; columns: 2; column-gap: 14px; }
+
+  .community-detail, .note-composer {
+    width: min(100% - 16px, 720px);
+    max-width: none;
+    max-height: calc(100dvh - 20px);
+  }
+  .community-detail { height: min(92dvh, 820px); }
+  .community-detail .post-detail-paper {
+    display: block;
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  .community-detail .post-detail-paper::before,
+  .community-detail .post-detail-paper::after,
+  .community-detail .post-detail-comments::before { display: none; }
+  .community-detail .post-detail-close {
+    position: sticky;
+    display: block;
+    top: 4px;
+    margin: 4px 4px -44px auto;
+    min-width: 44px;
+    min-height: 44px;
+    background: #faf7ed;
+  }
+  .community-detail .post-detail-content { padding: 14px 12px; overflow: visible; }
+  .community-detail .post-detail-content header { padding-right: 40px; }
+  .community-detail .post-detail-comments { padding: 12px; border-top: 1px dashed #b9cade66; }
+  .community-detail .post-detail-comment-list { max-height: none; overflow: visible; }
+  .community-detail .post-detail-comments textarea { font-size: 16px; }
+  .community-detail :is(.post-detail-actions,.post-detail-poll) button { min-height: 44px; }
+  .community-detail .post-detail-poll label { min-height: 40px; }
+  .note-composer { clip-path: none; border-radius: 8px; overscroll-behavior: contain; }
+  .note-composer form { padding: 14px; }
+  .note-composer header > button { min-width: 44px; min-height: 44px; }
+  .note-composer .note-composer-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .note-composer .note-upload { min-height: 105px; }
+  .note-composer .note-ai-drafts { max-width: 100%; overflow-wrap: anywhere; }
+  .note-composer :is(input:not([type=file]),textarea,select) { min-width: 0; max-width: 100%; font-size: 16px; }
+  .note-composer .note-poll-options input { flex: 1 1 0; }
+  .note-composer footer { flex-wrap: wrap; gap: 8px; }
+  .note-composer footer button { min-height: 44px; }
+
+  dialog.book-edit.trip-mcp-paper {
+    width: min(100% - 16px, 520px);
+    max-width: none;
+    max-height: calc(100dvh - 20px);
+    padding: clamp(15px, 4vw, 24px);
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+  .trip-mcp-paper .trip-form :is(label,input) { min-width: 0; width: 100%; }
+  .trip-mcp-paper .trip-form input { font-size: 16px; }
+  .trip-mcp-paper .form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .trip-mcp-paper .form-actions button { min-height: 44px; flex: 0 1 auto; white-space: nowrap; }
+}
+
+@media (max-width: 560px) {
+  .community-wall .community-masonry { columns: 1; }
+  .community-toolbar .community-categories button span { display: none; }
+}
+@media (max-width: 768px) {.trip-book__toolbar .trip-return-arrow::before{content:"← ";font-size:14px}}

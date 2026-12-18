@@ -10,11 +10,15 @@ public interface MemoryMapper {
  List<Entry> list(Long user);
  @Select("SELECT "+COLUMNS+" FROM travel_memories WHERE user_id=#{user} AND id=#{id}")
  Entry get(@Param("user") Long user,@Param("id") String id);
+ @Select("SELECT id FROM travel_memories WHERE user_id=#{user} AND trip_id=#{tripId}")
+ String findTripMemory(@Param("user") Long user,@Param("tripId") Long tripId);
  @Select("SELECT id FROM users WHERE id=#{user} FOR UPDATE") Long lockOwner(Long user);
  @Update("UPDATE travel_memories SET is_favorite=FALSE WHERE user_id=#{user} AND id<>#{id} AND is_favorite=TRUE")
  void clearOtherFavorites(@Param("user") Long user,@Param("id") String id);
  @Insert("INSERT INTO travel_memories(id,user_id,title,destination,country,start_date,end_date,cover_image_url,photo_count,reflection,story,is_favorite,favorite_image_url,favorite_caption) VALUES(#{id},#{userId},#{title},#{destination},#{country},#{startDate},#{endDate},#{coverImageUrl},#{photoCount},#{reflection},#{story},#{favorite},#{favoriteImageUrl},#{favoriteCaption})")
  void insert(Entry entry);
+ @Update("UPDATE travel_memories SET trip_id=#{tripId} WHERE id=#{id} AND user_id=#{user}")
+ void recordTripSource(@Param("user") Long user,@Param("id") String id,@Param("tripId") Long tripId);
  @Update("UPDATE travel_memories SET title=#{title},destination=#{destination},country=#{country},start_date=#{startDate},end_date=#{endDate},cover_image_url=#{coverImageUrl},photo_count=#{photoCount},reflection=#{reflection},story=#{story},is_favorite=#{favorite},favorite_image_url=#{favoriteImageUrl},favorite_caption=#{favoriteCaption},updated_at=CURRENT_TIMESTAMP(6) WHERE id=#{id} AND user_id=#{userId}")
  void update(Entry entry);
  @Update("UPDATE travel_memories SET is_favorite=#{favorite},updated_at=CURRENT_TIMESTAMP(6) WHERE user_id=#{user} AND id=#{id}")

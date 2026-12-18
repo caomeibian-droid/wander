@@ -256,12 +256,12 @@ public class ChatGptTripService {
             throw new ApiException(HttpStatus.FORBIDDEN,"请重新连接以授权账号级协作能力");
         spec.check(input);
         if ("list_ai_trips".equals(tool)) return phase2.list(user,input);
+        if (spec.scope().startsWith("memory:")) return phase2.memory(user,tool,input);
         Long id=input.has("tripId")?Long.valueOf(input.get("tripId").longValue()):grant.legacyTrip();
         if (id==null && input.has("anchor")) {
             try { id=Long.valueOf(input.get("anchor").asText().split(":",3)[1]); }
             catch (RuntimeException ex) { throw bad("关联位置无效"); }
         }
-        if (id==null && "add_memory_note".equals(tool)) id=phase2.noteTrip(user,input);
         if (id==null) id=phase2.onlyTrip(user);
         if (grant.legacyTrip()!=null && !grant.legacyTrip().equals(id)) throw bad("旅行不在连接授权范围内");
         Trip trip=owner(user,id);
@@ -275,7 +275,8 @@ public class ChatGptTripService {
             if (content.isEmpty() || content.length()>2000 || anchor.length()>256) throw bad("留言或关联位置无效");
             String prefix="day:"+id+":";
             if (!anchor.startsWith(prefix) || anchor.length()==prefix.length()) throw bad("关联位置不属于这趟旅行");
-            return Map.of("commentId",comments.createConnectedAi(id,grant.name(),grant.avatar(),content,anchor.substring(prefix.length())));
+            return Map.of("commentId",comments.createConnectedAi(id,grant.name(),grant.avatar(),content,anchor.substring(prefix.length())),
+                "visibleMarker","✦", "whereToFind","Open the trip in Wander and tap the ✦ marker next to the day or section where the note was left.");
         }
 
         if ("get_trip".equals(tool)) return new TripInfo(trip.getTitle(),trip.getDestination(),trip.getCountry(),
