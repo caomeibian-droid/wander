@@ -17,7 +17,16 @@ function PhotoField({ label, value, onChange, onReading }: { label: string; valu
     onReading(true)
     setError('')
     try {
-      const compressed = await compressImage(file)
+      // Some Android pickers return a generic MIME type for camera JPEGs.
+      let source: Blob = file
+      if (file.type !== 'image/jpeg' && file.size <= 25 * 1024 * 1024) {
+        const header = new Uint8Array(await file.slice(0, 3).arrayBuffer())
+        if (header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
+          source = file.slice(0, file.size, 'image/jpeg')
+        }
+      }
+      if (controller.signal.aborted) return
+      const compressed = await compressImage(source)
       if (controller.signal.aborted) return
       const encoded = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
@@ -27,7 +36,8 @@ function PhotoField({ label, value, onChange, onReading }: { label: string; valu
       })
       if (!controller.signal.aborted) onChange(encoded)
     } catch (error) {
-      if (!controller.signal.aborted) setError(error instanceof Error ? error.message : '图片读取失败，请重试。')
+      if (!controller.signal.aborted) setError(error instanceof Error && error.name !== 'EncodingError'
+        ? error.message : '浏览器无法读取这张照片，原有封面已保留。')
     } finally {
       operation.current = null
       if (!controller.signal.aborted) { setReading(false); onReading(false) }
