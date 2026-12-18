@@ -1,3 +1,4 @@
+import type { SyntheticEvent } from 'react'
 import recentVillage from './recent-village.jpg'
 import aurora from './aurora.png'
 import seoul from './seoul.png'
@@ -16,4 +17,9 @@ export const images = {
 
 export function tripCover(coverImageUrl: string | null | undefined, fallback: string = images.trip): string {
   return coverImageUrl?.trim() || fallback
+}
+
+export function restoreTripCover(event: SyntheticEvent<HTMLImageElement>, fallback: string = images.recent) {
+  const image = event.currentTarget
+  if (image.getAttribute('src') !== fallback) image.src = fallback
 }

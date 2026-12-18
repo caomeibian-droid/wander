@@ -70,7 +70,7 @@
     border-color: transparent;
     background: transparent;
   }
-  .trip-book .open-book { grid-template-columns: minmax(0, 1fr); border-radius: 22px; }
+  .trip-book .open-book { grid-template-columns: minmax(0, 1fr); border-radius: 22px; background: #faf8f1; }
   .trip-book .open-book::after { display: none; }
   .trip-book .book-left,
   .trip-book .book-right { padding: clamp(14px, 4vw, 28px); }
