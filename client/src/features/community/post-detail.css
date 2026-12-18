@@ -45,8 +45,9 @@
 }
 .post-detail-comment-list { flex: 1 1 auto; }
 .post-detail-comment-list article { position: relative; padding: 10px 0; border-bottom-color: #b9cade40; }
-.post-detail-comment-list article p { margin: 5px 0 0 33px; padding-right: 48px; }
-.post-detail-comment-list article button { position: absolute; bottom: 8px; right: 0; }
+.post-detail-comment-list article p { margin: 5px 0 0 33px; padding-right: 0; }
+.post-detail-comment-list article > .post-detail-comment-actions { justify-content: flex-end; gap: 12px; }
+.post-detail-comment-list .post-detail-comment-actions button { margin-left: 0; white-space: nowrap; min-height: 32px; }
 .post-detail-comments form { flex-shrink: 0; margin-top: auto; background: #fffdf3a8; border-radius: 3px 7px 4px 6px; }
 .post-detail-comments textarea { min-height: 38px; }
 .post-detail-poll {
