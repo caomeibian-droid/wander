@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { compressImage } from '../community/images'
+import { prepareCoverImage } from '../../services/coverImage'
 import { MemoryImage } from './MemoryImage'
 import type { MemoryInput, TravelMemory } from './model'
 
@@ -17,23 +17,7 @@ function PhotoField({ label, value, onChange, onReading }: { label: string; valu
     onReading(true)
     setError('')
     try {
-      // Some Android pickers return a generic MIME type for camera JPEGs.
-      let source: Blob = file
-      if (file.type !== 'image/jpeg' && file.size <= 25 * 1024 * 1024) {
-        const header = new Uint8Array(await file.slice(0, 3).arrayBuffer())
-        if (header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
-          source = file.slice(0, file.size, 'image/jpeg')
-        }
-      }
-      if (controller.signal.aborted) return
-      const compressed = await compressImage(source)
-      if (controller.signal.aborted) return
-      const encoded = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject()
-        reader.onerror = reject
-        reader.readAsDataURL(compressed)
-      })
+      const encoded = await prepareCoverImage(file)
       if (!controller.signal.aborted) onChange(encoded)
     } catch (error) {
       if (!controller.signal.aborted) setError(error instanceof Error && error.name !== 'EncodingError'
