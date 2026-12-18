@@ -20,7 +20,7 @@ import java.util.*;
 
 @Service
 public class ChatGptTripService {
-    static final String SCOPE = "trip:read plan:read trip:comment";
+    static final String SCOPE = "trip:read plan:read trip:comment plan:write memory:read memory:write community:draft";
     static final Set<String> SCOPES = Set.of(SCOPE.split(" "));
     private final JdbcTemplate db;
     private final TripAccessService access;
@@ -28,6 +28,7 @@ public class ChatGptTripService {
     private final PlanService plans;
     private final CommentService comments;
     private final ObjectMapper json;
+    private final McpCollaboration phase2;
     private static final String CHATGPT_METADATA = "https://chatgpt.com/oauth/client.json";
     private final String issuer, webOrigin, clientId, redirect, resource;
     private final java.net.http.HttpClient metadataClient = java.net.http.HttpClient.newBuilder()
@@ -46,12 +47,12 @@ public class ChatGptTripService {
                            String code_challenge_method, boolean deny) {}
 
     public ChatGptTripService(JdbcTemplate db, TripAccessService access, TripMapper trips, PlanService plans,
-        CommentService comments, ObjectMapper json,
+        CommentService comments, ObjectMapper json, McpCollaboration phase2,
         @Value("${wander.mcp.public-origin:http://localhost:18080}") String issuer,
         @Value("${wander.mcp.web-origin:http://localhost:5173}") String webOrigin,
         @Value("${wander.mcp.chatgpt-client-id:https://chatgpt.com/oauth/client.json}") String clientId,
         @Value("${wander.mcp.chatgpt-redirect:https://chatgpt.com/connector_platform_oauth_redirect}") String redirect) {
-        this.db=db; this.access=access; this.trips=trips; this.plans=plans; this.comments=comments; this.json=json;
+        this.db=db; this.access=access; this.trips=trips; this.plans=plans; this.comments=comments; this.json=json; this.phase2=phase2;
         this.issuer=issuer.replaceFirst("/+$",""); this.webOrigin=webOrigin.replaceFirst("/+$","");
         this.clientId=clientId; this.redirect=redirect; this.resource=this.issuer+"/mcp";
         URI callback=URI.create(redirect);
@@ -67,21 +68,27 @@ public class ChatGptTripService {
         return trip;
     }
 
+    private void checkEntryTrip(Long user, Long id) {
+        Trip trip=access.read(user,id);
+        if (!user.equals(trip.getUserId())) throw new ApiException(HttpStatus.NOT_FOUND,"旅行不存在");
+        if (trip.getMode()!=Trip.Mode.AI) throw bad("只有小机旅行可以连接 ChatGPT");
+    }
+
     @Transactional
     public Connection status(Long user, Long id) {
-        owner(user,id);
+        if (id!=null) checkEntryTrip(user,id);
         return db.query("""
             SELECT display_name,avatar_url,
               (access_until>CURRENT_TIMESTAMP(6) OR refresh_until>CURRENT_TIMESTAMP(6)) AND revoked_at IS NULL,
               revoked_at IS NOT NULL, scopes
-            FROM mcp_connections WHERE trip_id=?
-            """, (rs,n)->new Connection(rs.getString(1),rs.getString(2),rs.getBoolean(3),rs.getBoolean(4),List.of(rs.getString(5).split(" "))),id)
+            FROM mcp_account_connections WHERE user_id=?
+            """, (rs,n)->new Connection(rs.getString(1),rs.getString(2),rs.getBoolean(3),rs.getBoolean(4),List.of(rs.getString(5).split(" "))),user)
             .stream().findFirst().orElse(new Connection("小机",null,false,false,List.of()));
     }
 
     @Transactional
     public Connection configure(Long user, Long id, Profile profile) {
-        owner(user,id);
+        if (id!=null) checkEntryTrip(user,id);
         String name=profile.displayName()==null?"":profile.displayName().strip();
         String avatar=profile.avatarUrl()==null?"":profile.avatarUrl().strip();
         if (name.isEmpty() || name.length()>80 || avatar.length()>1000) throw bad("小机名称或头像无效");
@@ -92,20 +99,21 @@ public class ChatGptTripService {
                 throw bad("头像需要使用 HTTPS 地址");
         }
         db.update("""
-            INSERT INTO mcp_connections(trip_id,user_id,client_id,scopes,display_name,avatar_url)
-            VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE display_name=?, avatar_url=?
-            """,id,user,clientId,SCOPE,name,avatar.isEmpty()?null:avatar,name,avatar.isEmpty()?null:avatar);
+            INSERT INTO mcp_account_connections(user_id,client_id,scopes,display_name,avatar_url)
+            VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE display_name=?, avatar_url=?
+            """,user,clientId,SCOPE,name,avatar.isEmpty()?null:avatar,name,avatar.isEmpty()?null:avatar);
         return status(user,id);
     }
 
     @Transactional
     public void revoke(Long user, Long id) {
-        owner(user,id);
-        db.update("DELETE FROM mcp_oauth_codes WHERE trip_id=?",id);
+        if (id!=null) checkEntryTrip(user,id);
+        if (!lockAccount(user)) return;
+        db.update("DELETE FROM mcp_account_codes WHERE user_id=?",user);
         db.update("""
-            UPDATE mcp_connections SET revoked_at=CURRENT_TIMESTAMP(6),access_hash=NULL,access_until=NULL,
-              refresh_hash=NULL,refresh_until=NULL WHERE trip_id=?
-            """,id);
+            UPDATE mcp_account_connections SET revoked_at=CURRENT_TIMESTAMP(6),access_hash=NULL,access_until=NULL,
+              refresh_hash=NULL,refresh_until=NULL WHERE user_id=?
+            """,user);
     }
 
     String authorizationPage(Map<String,String> query) {
@@ -169,21 +177,22 @@ public class ChatGptTripService {
 
     @Transactional
     public String approve(Long user, Approval approval) {
-        String scopes=validate(approval);
+        String requested=validate(approval);
         var callback=UriComponentsBuilder.fromUriString(redirect).queryParam("state","{state}").queryParam("iss","{iss}");
         if (approval.deny())
             return callback.queryParam("error","access_denied").encode().buildAndExpand(approval.state(),issuer).toUriString();
-        if (approval.tripId()==null) throw bad("请选择一趟小机旅行");
-        owner(user,approval.tripId());
+        if (approval.tripId()!=null) checkEntryTrip(user,approval.tripId());
+
         db.update("""
-            INSERT INTO mcp_connections(trip_id,user_id,client_id,scopes,display_name)
-            VALUES(?,?,?,?,'小机') ON DUPLICATE KEY UPDATE client_id=?,scopes=?,revoked_at=NULL,
+            INSERT INTO mcp_account_connections(user_id,client_id,scopes,display_name,legacy_trip_id)
+            VALUES(?,?,?,'小机',?) ON DUPLICATE KEY UPDATE client_id=?,scopes=?,revoked_at=NULL,legacy_trip_id=?,
               access_hash=NULL,access_until=NULL,refresh_hash=NULL,refresh_until=NULL
-            """,approval.tripId(),user,clientId,scopes,clientId,scopes);
-        db.update("DELETE FROM mcp_oauth_codes WHERE trip_id=?",approval.tripId());
+            """,user,clientId,approval.tripId()==null?SCOPE:requested,approval.tripId(),
+            clientId,approval.tripId()==null?SCOPE:requested,approval.tripId());
+        db.update("DELETE FROM mcp_account_codes WHERE user_id=?",user);
         String code=secret();
-        db.update("INSERT INTO mcp_oauth_codes VALUES(?,?,?,CURRENT_TIMESTAMP(6)+INTERVAL 5 MINUTE)",
-            hash(code),approval.tripId(),approval.code_challenge());
+        db.update("INSERT INTO mcp_account_codes VALUES(?,?,?,CURRENT_TIMESTAMP(6)+INTERVAL 5 MINUTE)",
+            hash(code),user,approval.code_challenge());
         return callback.queryParam("code","{code}").encode().buildAndExpand(approval.state(),issuer,code).toUriString();
     }
 
@@ -197,13 +206,15 @@ public class ChatGptTripService {
         String credential=form.get(refresh?"refresh_token":"code");
         if (credential==null || !credential.matches("[A-Za-z0-9_-]{43}")) throw bad("invalid_grant");
         String digest=hash(credential);
-        String lookup=refresh?"SELECT trip_id FROM mcp_connections WHERE refresh_hash=?":
-            "SELECT trip_id FROM mcp_oauth_codes WHERE code_hash=?";
+        String lookup=refresh?"SELECT user_id FROM mcp_account_connections WHERE refresh_hash=?":
+            "SELECT user_id FROM mcp_account_codes WHERE code_hash=?";
         Long id=findId(lookup,digest);
-        if (id==null || trips.lock(id)==null) throw bad("invalid_grant");
+        if (id==null || !lockAccount(id)) throw bad("invalid_grant");
+        Long legacy=db.queryForObject("SELECT legacy_trip_id FROM mcp_account_connections WHERE user_id=?",Long.class,id);
+        if (legacy!=null && !legacyTripActive(id,legacy)) throw bad("invalid_grant");
         if (refresh) {
             if (db.queryForList("""
-                SELECT trip_id FROM mcp_connections WHERE trip_id=? AND refresh_hash=? AND client_id=?
+                SELECT user_id FROM mcp_account_connections WHERE user_id=? AND refresh_hash=? AND client_id=?
                   AND revoked_at IS NULL AND refresh_until>CURRENT_TIMESTAMP(6) FOR UPDATE
                 """,id,digest,clientId).isEmpty()) throw bad("invalid_grant");
         } else {
@@ -211,47 +222,53 @@ public class ChatGptTripService {
             if (!redirect.equals(form.get("redirect_uri")) || verifier==null || !verifier.matches("[A-Za-z0-9._~-]{43,128}"))
                 throw bad("invalid_grant");
             var matches=db.queryForList("""
-                SELECT challenge FROM mcp_oauth_codes WHERE trip_id=? AND code_hash=?
+                SELECT challenge FROM mcp_account_codes WHERE user_id=? AND code_hash=?
                   AND expires_at>CURRENT_TIMESTAMP(6) FOR UPDATE
                 """,String.class,id,digest);
             if (matches.isEmpty() || !MessageDigest.isEqual(matches.get(0).getBytes(StandardCharsets.US_ASCII),
                 Base64.getUrlEncoder().withoutPadding().encode(sha(verifier)))) throw bad("invalid_grant");
-            db.update("DELETE FROM mcp_oauth_codes WHERE trip_id=?",id);
+            db.update("DELETE FROM mcp_account_codes WHERE user_id=?",id);
         }
         String token=secret(), renewal=secret();
         db.update("""
-            UPDATE mcp_connections SET access_hash=?,refresh_hash=?,access_until=CURRENT_TIMESTAMP(6)+INTERVAL 1 HOUR,
-              refresh_until=CURRENT_TIMESTAMP(6)+INTERVAL 30 DAY WHERE trip_id=?
+            UPDATE mcp_account_connections SET access_hash=?,refresh_hash=?,access_until=CURRENT_TIMESTAMP(6)+INTERVAL 1 HOUR,
+              refresh_until=CURRENT_TIMESTAMP(6)+INTERVAL 30 DAY WHERE user_id=?
             """,hash(token),hash(renewal),id);
-        String scope=db.queryForObject("SELECT scopes FROM mcp_connections WHERE trip_id=?",String.class,id);
+        String scope=db.queryForObject("SELECT scopes FROM mcp_account_connections WHERE user_id=?",String.class,id);
         return Map.of("access_token",token,"refresh_token",renewal,"token_type","Bearer","expires_in",3600,"scope",scope);
     }
 
-    @Transactional(rollbackFor=Exception.class)
+    @Transactional(rollbackFor=Exception.class, isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Object call(String bearer, String tool, JsonNode input) throws Exception {
         if (bearer==null || !bearer.matches("Bearer [A-Za-z0-9_-]{43}")) throw unauthorized();
         String digest=hash(bearer.substring(7));
-        Long id=findId("SELECT trip_id FROM mcp_connections WHERE access_hash=?",digest);
-        if (id==null) throw unauthorized();
-        Trip trip=trips.lock(id);
-        if (trip==null || trip.getMode()!=Trip.Mode.AI) throw unauthorized();
+        Long user=findId("SELECT user_id FROM mcp_account_connections WHERE access_hash=?",digest);
+        if (user==null || !lockAccount(user)) throw unauthorized();
         var connections=db.query("""
-            SELECT scopes,display_name,avatar_url FROM mcp_connections WHERE trip_id=? AND user_id=? AND client_id=?
+            SELECT scopes,display_name,avatar_url,legacy_trip_id FROM mcp_account_connections WHERE user_id=? AND client_id=?
               AND access_hash=? AND revoked_at IS NULL AND access_until>CURRENT_TIMESTAMP(6) FOR UPDATE
-            """,(rs,n)->new Grant(rs.getString(1),rs.getString(2),rs.getString(3)),id,trip.getUserId(),clientId,digest);
+            """,(rs,n)->new Grant(rs.getString(1),rs.getString(2),rs.getString(3),rs.getObject(4,Long.class)),user,clientId,digest);
         if (connections.isEmpty()) throw unauthorized();
         Grant grant=connections.get(0);
-        String scope=switch(tool) {
-            case "get_trip" -> "trip:read";
-            case "get_trip_plan" -> "plan:read";
-            case "add_trip_comment" -> "trip:comment";
-            default -> throw bad("未知工具");
-        };
-        if (!Arrays.asList(grant.scopes().split(" ")).contains(scope))
-            throw new ApiException(HttpStatus.FORBIDDEN,"此连接没有授予该能力");
-        if (!input.isObject()) throw bad("工具参数必须是对象");
+        if (grant.legacyTrip()!=null && !legacyTripActive(user,grant.legacyTrip())) throw unauthorized();
+        var spec=McpTools.find(tool);
+        if (!Arrays.asList(grant.scopes().split(" ")).contains(spec.scope()) || (grant.legacyTrip()!=null && !McpTools.legacy(tool)))
+            throw new ApiException(HttpStatus.FORBIDDEN,"请重新连接以授权账号级协作能力");
+        spec.check(input);
+        if ("list_ai_trips".equals(tool)) return phase2.list(user,input);
+        Long id=input.has("tripId")?Long.valueOf(input.get("tripId").longValue()):grant.legacyTrip();
+        if (id==null && input.has("anchor")) {
+            try { id=Long.valueOf(input.get("anchor").asText().split(":",3)[1]); }
+            catch (RuntimeException ex) { throw bad("关联位置无效"); }
+        }
+        if (id==null && "add_memory_note".equals(tool)) id=phase2.noteTrip(user,input);
+        if (id==null) id=phase2.onlyTrip(user);
+        if (grant.legacyTrip()!=null && !grant.legacyTrip().equals(id)) throw bad("旅行不在连接授权范围内");
+        Trip trip=owner(user,id);
+        if (!McpTools.legacy(tool)) return phase2.run(user,trip,tool,input,grant.name());
+        final Long tripId=id;
         if ("add_trip_comment".equals(tool)) {
-            if (input.size()!=2 || !input.path("content").isTextual() || !input.path("anchor").isTextual())
+            if (!input.path("content").isTextual() || !input.path("anchor").isTextual())
                 throw bad("请提供 content 和行程返回的 anchor");
             String content=input.get("content").asText().strip();
             String anchor=input.get("anchor").asText();
@@ -260,19 +277,24 @@ public class ChatGptTripService {
             if (!anchor.startsWith(prefix) || anchor.length()==prefix.length()) throw bad("关联位置不属于这趟旅行");
             return Map.of("commentId",comments.createConnectedAi(id,grant.name(),grant.avatar(),content,anchor.substring(prefix.length())));
         }
-        if (!input.isEmpty()) throw bad("该工具不接受参数");
+
         if ("get_trip".equals(tool)) return new TripInfo(trip.getTitle(),trip.getDestination(),trip.getCountry(),
             trip.getStartDate(),trip.getEndDate(),trip.getBudget(),trip.getNotes(),trip.getPreparationProgress(),trip.getStatus());
         var plan=plans.get(trip.getUserId(),id);
         return Map.of("version",plan.version(),"days",plan.plan().days().stream()
-            .map(day->new PlanDay(day.number(),day.title(),day.notes(),day.items(),"day:"+id+":"+day.id())).toList(),
+            .map(day->new PlanDay(day.id(),day.number(),day.title(),day.notes(),day.items(),"day:"+tripId+":"+day.id())).toList(),
             "checklist",plan.plan().checklist(),"budget",plan.plan().budget());
     }
 
-    private record Grant(String scopes,String name,String avatar) {}
-    public record PlanDay(int number,String title,String notes,List<com.wander.dto.PlanRequest.Item> itinerary,String commentAnchor) {}
+    private record Grant(String scopes,String name,String avatar,Long legacyTrip) {}
+    public record PlanDay(String id,int number,String title,String notes,List<com.wander.dto.PlanRequest.Item> itinerary,String commentAnchor) {}
     public record TripInfo(String title,String destination,String country,java.time.LocalDate startDate,
         java.time.LocalDate endDate,java.math.BigDecimal totalBudget,String notes,Integer preparationProgress,String status) {}
+    private boolean legacyTripActive(Long user,Long tripId) {
+        Trip trip=trips.lock(tripId);
+        return trip!=null && user.equals(trip.getUserId()) && trip.getMode()==Trip.Mode.AI;
+    }
+    private boolean lockAccount(Long user) { return !db.queryForList("SELECT user_id FROM mcp_account_connections WHERE user_id=? FOR UPDATE",user).isEmpty(); }
     private Long findId(String sql,String digest) { return db.queryForList(sql,Long.class,digest).stream().findFirst().orElse(null); }
     private String secret() { byte[] raw=new byte[32]; random.nextBytes(raw); return Base64.getUrlEncoder().withoutPadding().encodeToString(raw); }
     private static byte[] sha(String text) {

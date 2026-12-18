@@ -19,12 +19,13 @@ class ChatGptTripServiceTest {
     private final TripAccessService access = mock(TripAccessService.class);
     private final JdbcTemplate db = mock(JdbcTemplate.class);
     private final ChatGptTripService service = new ChatGptTripService(db,access,mock(TripMapper.class),
-        mock(PlanService.class),mock(CommentService.class),new ObjectMapper(),ISSUER,"http://localhost:5173",CLIENT,CALLBACK);
+        mock(PlanService.class),mock(CommentService.class),new ObjectMapper(),mock(McpCollaboration.class),ISSUER,"http://localhost:5173",CLIENT,CALLBACK);
 
     @Test void friendOwnerCannotConfigureAnMcpConnection() {
         Trip trip = new Trip();
         trip.setMode(Trip.Mode.FRIEND);
-        when(access.requireOwner(1L,2L)).thenReturn(trip);
+        trip.setUserId(1L);
+        when(access.read(1L,2L)).thenReturn(trip);
         var error = assertThrows(ApiException.class,
             () -> service.configure(1L,2L,new ChatGptTripService.Profile("小机",null)));
         assertEquals(HttpStatus.BAD_REQUEST,error.status());

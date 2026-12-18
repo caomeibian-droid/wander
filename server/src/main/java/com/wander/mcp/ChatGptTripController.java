@@ -96,7 +96,7 @@ public class ChatGptTripController {
                 String requested=params.path("protocolVersion").asText();
                 return rpc(id,"result",Map.of("protocolVersion",VERSIONS.contains(requested)?requested:PROTOCOL,
                     "serverInfo",Map.of("name","Wander","version","1.0.0"),"capabilities",Map.of("tools",Map.of()),
-                    "instructions","Work only with the connected Wander trip. For a day comment, copy that day's commentAnchor from get_trip_plan."));
+                    "instructions","List AI trips to find trip IDs. For a day comment, copy the exact commentAnchor. Read plan versions before edits and refresh on conflict."));
             case "ping": return rpc(id,"result",Map.of());
             case "tools/list": return rpc(id,"result",Map.of("tools",tools()));
             case "tools/call":
@@ -109,7 +109,8 @@ public class ChatGptTripController {
                     if (error.status()==HttpStatus.UNAUTHORIZED || error.status()==HttpStatus.FORBIDDEN)
                         return authenticationChallenge(id,error.status());
                     return rpc(id,"result",Map.of("isError",true,
-                        "content",List.of(Map.of("type","text","text",error.getMessage()))));
+                        "content",List.of(Map.of("type","text","text",error.getMessage())),
+                        "structuredContent",Map.of("code",error.status()==HttpStatus.CONFLICT?"conflict":"invalid_request")));
                 }
             default: return rpc(id,"error",Map.of("code",-32601,"message","Method not found"));
         }
@@ -131,20 +132,6 @@ public class ChatGptTripController {
     }
 
     private List<Map<String,Object>> tools() {
-        return List.of(
-            tool("get_trip","Read the connected Wander trip details.","trip:read",Map.of()),
-            tool("get_trip_plan","Read the connected trip's plan and version. Each day includes a commentAnchor.","plan:read",Map.of()),
-            tool("add_trip_comment","Leave a message beside a day in the connected trip. Use the exact commentAnchor for that day.",
-                "trip:comment",Map.of("content",Map.of("type","string","minLength",1,"maxLength",2000),
-                    "anchor",Map.of("type","string","maxLength",256))));
-    }
-
-    private Map<String,Object> tool(String name,String description,String scope,Map<String,Object> properties) {
-        var security=List.of(Map.of("type","oauth2","scopes",List.of(scope)));
-        boolean read=properties.isEmpty();
-        return Map.of("name",name,"description",description,"securitySchemes",security,
-            "_meta",Map.of("securitySchemes",security),"annotations",
-            Map.of("readOnlyHint",read,"destructiveHint",false,"idempotentHint",read,"openWorldHint",false),
-            "inputSchema",Map.of("type","object","properties",properties,"required",properties.keySet(),"additionalProperties",false));
+        return McpTools.ALL.stream().map(McpTools.Spec::descriptor).toList();
     }
 }

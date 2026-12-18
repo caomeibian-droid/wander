@@ -218,6 +218,8 @@ public class CommunityService {
                                 List<OptionInput> options, List<MediaInput> media, List<CommunityImages.Image> images) {}
     private record StoredOption(String id, String label) {}
 
+    public void validateDraft(PostInput input) { prepare(input,List.of()); }
+
     private PreparedPost prepare(PostInput input, List<MultipartFile> files) {
         if (input.category() == null) throw invalid("请选择分类。");
         String title = text(input.title(), 100, true);
