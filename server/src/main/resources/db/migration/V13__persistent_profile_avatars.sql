@@ -1,0 +1,6 @@
+CREATE TABLE profile_avatars (
+  id CHAR(36) PRIMARY KEY,
+  user_id BIGINT NOT NULL UNIQUE,
+  jpeg MEDIUMBLOB NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
